@@ -17,7 +17,11 @@ func main() {
 	cache.Init()
 	history.Init()
 
-	gin.SetMode(config.ENV)
+	mode := gin.ReleaseMode
+	if config.ENV == "development" {
+		mode = gin.DebugMode
+	}
+	gin.SetMode(mode)
 
 	port := config.PORT
 
