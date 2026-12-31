@@ -19,6 +19,9 @@ const (
 	minTypoLength     = 5
 	minLongTypoLength = 8
 
+	// How many words of a name can be written as one: "Coca Cola Zero".
+	maxJoinedWords = 3
+
 	// Share of the results a category (or a kind of product) needs to count as what people are looking for.
 	relevantShare = 0.2
 
@@ -39,13 +42,16 @@ var (
 		"los": true, "o": true, "para": true, "por": true, "u": true, "un": true, "una": true, "x": true, "y": true,
 	}
 
+	// The same brand, with a number in some stores and in letters in others.
+	sevenUp = regexp.MustCompile(`\bseven[\s-]*up\b`)
+
 	// Every way of writing a size, as grams or millilitres.
 	sizeUnits = map[string]struct {
 		unit   string
 		factor float64
 	}{
 		"g": {"g", 1}, "gr": {"g", 1}, "grs": {"g", 1}, "gramo": {"g", 1}, "gramos": {"g", 1},
-		"kg": {"g", 1000}, "kgs": {"g", 1000}, "kilo": {"g", 1000}, "kilos": {"g", 1000},
+		"k": {"g", 1000}, "kg": {"g", 1000}, "kgs": {"g", 1000}, "kilo": {"g", 1000}, "kilos": {"g", 1000},
 		"ml": {"ml", 1}, "mls": {"ml", 1}, "cc": {"ml", 1},
 		"l": {"ml", 1000}, "lt": {"ml", 1000}, "lts": {"ml", 1000}, "litro": {"ml", 1000}, "litros": {"ml", 1000},
 	}
@@ -71,6 +77,7 @@ type text struct {
 	words   []string // in order, without stopwords or sizes
 	sizes   []string // "1000g", "500ml"
 	numbers []string // the numbers of those sizes, as written: people also search "manteca 200"
+	joined  []string // two or three words in a row as one, stopwords too: "cocacola", "laserenisima"
 }
 
 func fold(s string) string {
@@ -86,7 +93,12 @@ func fold(s string) string {
 
 func parse(s string) text {
 	var out text
-	tokens := tokenRegex.FindAllString(fold(s), -1)
+	tokens := tokenRegex.FindAllString(sevenUp.ReplaceAllString(fold(s), "7 up"), -1)
+	for i := range tokens {
+		for last := i + 1; last < len(tokens) && last < i+maxJoinedWords; last++ {
+			out.joined = append(out.joined, strings.Join(tokens[i:last+1], ""))
+		}
+	}
 	for i := 0; i < len(tokens); i++ {
 		token := tokens[i]
 		if !unicode.IsDigit(rune(token[0])) {
@@ -161,7 +173,22 @@ func resembles(query, word string) bool {
 
 // has tells if a word of the query is in a name.
 func (t text) has(query string, match func(string, string) bool) bool {
-	return hasWord(t.words, query, match) || hasWord(t.numbers, query, match)
+	return hasWord(t.words, query, match) || hasWord(t.numbers, query, match) || hasWord(t.joined, query, sameWord)
+}
+
+// matches tells which words of the query are in a name. A brand can be together in one and apart in the other: in
+// "casan crem" the two words are in "Casancrem".
+func (t text) matches(query text, match func(string, string) bool) []bool {
+	found := make([]bool, len(query.words))
+	for i, word := range query.words {
+		if t.has(word, match) {
+			found[i] = true
+		}
+		if i > 0 && hasWord(t.words, query.words[i-1]+word, sameWord) {
+			found[i-1], found[i] = true, true
+		}
+	}
+	return found
 }
 
 func hasWord(words []string, query string, match func(string, string) bool) bool {
@@ -198,14 +225,12 @@ func Filter(productsList []Schema, query string) []Schema {
 		names[i] = parse(product.Name)
 	}
 
-	matchers := make([]func(string, string) bool, len(terms.words))
-	for i, word := range terms.words {
-		matchers[i] = resembles
-		for _, name := range names {
-			if name.has(word, matchesWord) {
-				matchers[i] = matchesWord
-				break
-			}
+	found := make([][]bool, len(names))
+	known := make([]bool, len(terms.words))
+	for i, name := range names {
+		found[i] = name.matches(terms, matchesWord)
+		for j := range known {
+			known[j] = known[j] || found[i][j]
 		}
 	}
 
@@ -215,7 +240,7 @@ next:
 			continue
 		}
 		for j, word := range terms.words {
-			if !names[i].has(word, matchers[j]) {
+			if !found[i][j] && (known[j] || !names[i].has(word, resembles)) {
 				continue next
 			}
 		}
@@ -275,6 +300,24 @@ func parseCategory(path string, query []string) category {
 	return found
 }
 
+// startsWith tells if a name starts with a word of the query: "Asado de tira", or "Coca Cola Zero" for "cocacola".
+func startsWith(name text, query []string) bool {
+	if len(name.words) == 0 {
+		return false
+	}
+	joined := name.words[0]
+	if hasWord(query, joined, sameWord) {
+		return true
+	}
+	for i := 1; i < len(name.words) && i < maxJoinedWords; i++ {
+		joined += name.words[i]
+		if hasWord(query, joined, sameWord) {
+			return true
+		}
+	}
+	return false
+}
+
 // MarkRelated flags the products that have the words of the query but are something else, so they can be shown
 // after the rest: the board for "asado", the cereal for "chocolate amargo". The list has to keep, for each store,
 // the order in which the store returned the products, because its first results count more.
@@ -298,9 +341,7 @@ func MarkRelated(productsList []Schema, query string) []Schema {
 
 	for i, product := range marked {
 		categories[i] = parseCategory(product.Category, words)
-		if name := parse(product.Name).words; len(name) > 0 {
-			starts[i] = hasWord(words, name[0], sameWord)
-		}
+		starts[i] = startsWith(parse(product.Name), words)
 		seen[product.Source]++
 		weights[i] = 1 / float64(seen[product.Source])
 		total += weights[i]
