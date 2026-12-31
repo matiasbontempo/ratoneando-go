@@ -28,9 +28,7 @@ func main() {
 	// Register routes
 	routes.RegisterRoutes(router)
 
-	// Start the server
-	logger.Log("Starting server on port " + port)
-	if err := router.Run(":" + port); err != nil {
+	if err := serve(router, port); err != nil {
 		logger.LogFatal("Could not start server: " + err.Error())
 	}
 }

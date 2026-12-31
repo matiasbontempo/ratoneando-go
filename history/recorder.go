@@ -1,8 +1,10 @@
 package history
 
 import (
+	"context"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"ratoneando/config"
@@ -21,6 +23,13 @@ var recorder *Recorder
 type Recorder struct {
 	store *Store
 	queue chan []Item
+
+	mu     sync.RWMutex // guards closed, so nothing is sent on a closed queue
+	closed bool
+
+	working sync.WaitGroup // the writer and the backups
+	backups context.Context
+	stop    context.CancelFunc
 }
 
 // Init starts recording if HISTORY_ENABLED is set. If anything fails, the API keeps working
@@ -40,6 +49,7 @@ func Init() {
 	purgeConfiguredSources(store)
 
 	start(store)
+	recorder.working.Add(1)
 	go recorder.runBackups()
 
 	logger.Log("Price history enabled: " + config.HISTORY_DB_PATH)
@@ -77,8 +87,43 @@ func purgeConfiguredSources(store *Store) {
 
 // start installs the store and starts the writer goroutine. Tests use it with a temporary store.
 func start(store *Store) {
-	recorder = &Recorder{store: store, queue: make(chan []Item, 64)}
+	backups, stop := context.WithCancel(context.Background())
+	recorder = &Recorder{store: store, queue: make(chan []Item, 64), backups: backups, stop: stop}
+	recorder.working.Add(1)
 	go recorder.run()
+}
+
+// Close stops taking readings, writes the ones already queued and closes the database. A backup in
+// progress is abandoned: the previous copy stays in place and the next start makes a new one. If ctx
+// ends first the database is left open, which SQLite recovers from on the next start.
+func Close(ctx context.Context) error {
+	r := recorder
+	if r == nil {
+		return nil
+	}
+
+	r.mu.Lock()
+	if r.closed {
+		r.mu.Unlock()
+		return nil
+	}
+	r.closed = true
+	close(r.queue)
+	r.mu.Unlock()
+	r.stop()
+
+	done := make(chan struct{})
+	go func() {
+		r.working.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		return r.store.Close()
+	case <-ctx.Done():
+		return fmt.Errorf("%d batches left to write: %w", len(r.queue), ctx.Err())
+	}
 }
 
 // UseStore enables history on an already opened store, without a database path or backups.
@@ -122,6 +167,7 @@ func Annotate(shown []products.Schema) {
 }
 
 func (r *Recorder) run() {
+	defer r.working.Done()
 	for items := range r.queue {
 		result, err := r.store.Record(items)
 		if err != nil {
@@ -136,21 +182,22 @@ func (r *Recorder) run() {
 }
 
 func (r *Recorder) runBackups() {
-	backup := func() {
-		if err := r.store.Backup(); err != nil {
-			logger.LogError("Price history backup failed: " + err.Error())
-		}
-	}
+	defer r.working.Done()
 
 	// A first copy shortly after start, so there is a consistent file to download even if the
 	// service is redeployed more often than once a day.
-	time.Sleep(startupBackupDelay)
-	backup()
-
-	ticker := time.NewTicker(backupInterval)
-	defer ticker.Stop()
-	for range ticker.C {
-		backup()
+	timer := time.NewTimer(startupBackupDelay)
+	defer timer.Stop()
+	for {
+		select {
+		case <-r.backups.Done():
+			return
+		case <-timer.C:
+		}
+		if err := r.store.Backup(r.backups); err != nil && r.backups.Err() == nil {
+			logger.LogError("Price history backup failed: " + err.Error())
+		}
+		timer.Reset(backupInterval)
 	}
 }
 
@@ -174,6 +221,13 @@ func Record(shown []products.Schema) {
 			Price:      product.Price,
 			ListPrice:  product.ListPrice,
 		})
+	}
+
+	recorder.mu.RLock()
+	defer recorder.mu.RUnlock()
+	if recorder.closed {
+		logger.LogWarn("Price history is closed, dropping a batch")
+		return
 	}
 
 	select {

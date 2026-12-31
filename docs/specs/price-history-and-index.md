@@ -174,6 +174,10 @@ startup, the API starts with history disabled.
 - **Trade-off:** one writer only, so no horizontal scaling of the API. I also believe a service
   with a volume gets a short downtime window on each deploy, but the docs pages I read do not
   confirm this, so test it.
+- **Shutdown:** on SIGTERM the API finishes the requests in progress (up to 10 s), writes the queued
+  readings and closes the database (up to 3 s), then exits with code 0. Railway's default is to wait
+  **0 seconds** between SIGTERM and SIGKILL, so the service needs
+  `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=15` for any of this to be guaranteed.
 - **Railway's database options.** The Railway template list offers PostgreSQL, Redis, MongoDB and
   MySQL. SQLite is not one of them: it is just a file on a volume.
   - **PostgreSQL** is the real alternative. No deploy-downtime question and richer queries for the

@@ -1,6 +1,7 @@
 package history
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"math"
@@ -283,14 +284,15 @@ func (s *Store) PurgeSources(sources []string, before time.Time) (observations, 
 
 // Backup writes a clean, consistent copy of the database next to it. Railway's volume backups
 // then snapshot a file that is guaranteed to be a complete database.
-func (s *Store) Backup() error {
+func (s *Store) Backup(ctx context.Context) error {
 	target := s.path + ".backup"
 	tmp := target + ".tmp"
 
 	if err := os.Remove(tmp); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	if _, err := s.db.Exec("VACUUM INTO ?", tmp); err != nil {
+	if _, err := s.db.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
+		os.Remove(tmp)
 		return fmt.Errorf("vacuum into: %w", err)
 	}
 	return os.Rename(tmp, target)

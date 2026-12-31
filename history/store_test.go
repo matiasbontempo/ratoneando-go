@@ -1,6 +1,7 @@
 package history
 
 import (
+	"context"
 	"database/sql"
 	"path/filepath"
 	"testing"
@@ -213,11 +214,11 @@ func TestBackupProducesAReadableCopy(t *testing.T) {
 	ts := newTestStore(t)
 	record(t, ts, item(1000))
 
-	if err := ts.Backup(); err != nil {
+	if err := ts.Backup(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	// Running it twice must work: the previous copy is replaced.
-	if err := ts.Backup(); err != nil {
+	if err := ts.Backup(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 
