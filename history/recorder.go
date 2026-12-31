@@ -45,7 +45,8 @@ func Init() {
 	logger.Log("Price history enabled: " + config.HISTORY_DB_PATH)
 }
 
-// purgeConfiguredSources runs the one-off cleanup asked for with HISTORY_PURGE_SOURCES.
+// purgeConfiguredSources runs the one-off cleanup asked for with HISTORY_PURGE_SOURCES, limited to
+// the readings taken before HISTORY_PURGE_BEFORE. Without a date nothing is deleted.
 func purgeConfiguredSources(store *Store) {
 	var sources []string
 	for _, source := range strings.Split(config.HISTORY_PURGE_SOURCES, ",") {
@@ -57,14 +58,20 @@ func purgeConfiguredSources(store *Store) {
 		return
 	}
 
-	observations, skus, err := store.PurgeSources(sources)
+	before, err := time.Parse("2006-01-02", config.HISTORY_PURGE_BEFORE)
+	if err != nil {
+		logger.LogWarn("Price history not purged: HISTORY_PURGE_SOURCES also needs HISTORY_PURGE_BEFORE (YYYY-MM-DD)")
+		return
+	}
+
+	observations, skus, err := store.PurgeSources(sources, before)
 	if err != nil {
 		logger.LogError("Price history purge failed: " + err.Error())
 		return
 	}
 	logger.Log(fmt.Sprintf(
-		"Price history purged for %s: %d products, %d readings. Unset HISTORY_PURGE_SOURCES.",
-		strings.Join(sources, ", "), skus, observations,
+		"Price history before %s purged for %s: %d products, %d readings. Unset HISTORY_PURGE_SOURCES.",
+		config.HISTORY_PURGE_BEFORE, strings.Join(sources, ", "), skus, observations,
 	))
 }
 
