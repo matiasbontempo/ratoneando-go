@@ -8,11 +8,18 @@ import (
 )
 
 func Core(props CoreProps) ([]products.Schema, error) {
+	// The catalog has no regions. As a second attempt it would give the default prices as if they were local, so a
+	// regional search asks the same again.
+	fallback := CatalogUrl
+	if props.Region != "" {
+		fallback = nil
+	}
+
 	return api.Core(api.CoreProps[Response, Product]{
 		Query:           props.Query,
 		BaseUrl:         props.BaseUrl,
-		SearchPattern:   SearchUrl,
-		FallbackPattern: CatalogUrl,
+		SearchPattern:   func(query string) string { return searchUrl(query, props.Region) },
+		FallbackPattern: fallback,
 		Source:          props.Source,
 		Normalizer:      func(response Response) []Product { return response.Products },
 		Extractor: func(product Product) products.ExtendedSchema {

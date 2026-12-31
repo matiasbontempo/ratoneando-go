@@ -9,6 +9,7 @@ type CoreProps struct {
 	BaseUrl string
 	Source  string
 	Query   string
+	Region  string // optional: the id of the region whose prices are wanted
 }
 
 type Offer struct {

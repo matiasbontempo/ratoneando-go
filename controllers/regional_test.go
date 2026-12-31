@@ -36,29 +36,21 @@ func TestValidPostalCode(t *testing.T) {
 	}
 }
 
-// The general search is cached under the bare query, which never has uppercase letters.
-func TestRegionalCacheKeyIsApart(t *testing.T) {
-	cordoba := regionalCacheKey("5000", "yerba")
-	if cordoba != "CP:5000:yerba" {
-		t.Fatalf("unexpected key %q", cordoba)
-	}
-	if cordoba == regionalCacheKey("5500", "yerba") {
-		t.Fatal("two places share a key")
-	}
-}
-
 func TestRegionalResponseHasNoHistory(t *testing.T) {
 	response := regionalResponse("5000", "yerba", scrapers.RegionalResult{
 		Products: []products.Schema{
-			{ID: "1", Source: "vea", Name: "Yerba 1 kg", Price: 4000, Unit: "KG", UnitPrice: 4000},
-			{ID: "2", Source: "carrefour", Name: "Yerba 500 g", Price: 1500, Unit: "KG", UnitPrice: 3000},
+			{ID: "1", Source: "vea", Name: "Yerba 1 kg", Price: 4000, Unit: "KG", UnitPrice: 4000, Category: "/Almacén/Yerbas/"},
+			{ID: "2", Source: "carrefour", Name: "Yerba 500 g", Price: 1500, Unit: "KG", UnitPrice: 3000, Category: "/Almacén/Yerbas/"},
+			{ID: "3", Source: "jumbo", Name: "Mate para yerba", Price: 10, Unit: "KG", UnitPrice: 10, Category: "/Hogar/Bazar/"},
+			{ID: "4", Source: "jumbo", Name: "Azúcar 1 kg", Price: 10, Unit: "KG", UnitPrice: 10},
 		},
 		Without: []string{"diaonline"},
 	})
 
 	list := response["products"].([]products.Schema)
-	if len(list) != 2 || list[0].ID != "2" {
-		t.Fatalf("expected both products, the cheapest per kilo first, got %+v", list)
+	// The same rules as the general search: only what matches, what is something else for last.
+	if len(list) != 3 || list[0].ID != "2" || list[1].ID != "1" || list[2].ID != "3" || !list[2].Related {
+		t.Fatalf("unexpected products %+v", list)
 	}
 	for _, product := range list {
 		if product.History != nil {
@@ -124,12 +116,15 @@ func TestSearchByPostalCode(t *testing.T) {
 			t.Errorf("unexpected search %s", r.URL)
 		}
 		return `{"data":{"productSearch":{"products":[{"productId":"7","productName":"Yerba 1 kg","linkText":"y",
-			"items":[{"sellers":[{"sellerDefault":true,"commertialOffer":{"Price":4300,"AvailableQuantity":1}}]}]}]}}}`
+			"items":[{"images":[{"imageUrl":"i"}],"sellers":[{"sellerDefault":true,"commertialOffer":{"Price":4300,"AvailableQuantity":1}}]}]}]}}}`
 	})
 
 	response := get(router, "/?q=yerba&cp=5000", "")
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", response.Code, response.Body)
+	}
+	if got := response.Header().Get("Cache-Control"); got != "public, max-age="+config.RESPONSE_CACHE_EXPIRATION {
+		t.Errorf("unexpected Cache-Control %q", got)
 	}
 	var body struct {
 		Products            []products.Schema

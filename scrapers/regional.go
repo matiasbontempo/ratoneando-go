@@ -1,19 +1,22 @@
 package scrapers
 
 import (
+	"encoding/json"
 	"log"
 	"sync"
+	"time"
 
+	"ratoneando/config"
 	"ratoneando/cores/vtex"
 	"ratoneando/products"
+	"ratoneando/utils/cache"
 	"ratoneando/utils/logger"
 )
 
 // chain is a store that can be searched by postal code.
 type chain struct {
-	source        string
-	baseUrl       string
-	pricedPerKilo bool
+	source  string
+	baseUrl string
 	// region is nil when the chain has no branch for the postal code.
 	region func(baseUrl, postalCode string) (*vtex.Region, error)
 }
@@ -34,10 +37,69 @@ var regionalChains = []chain{
 	{source: "carrefour", baseUrl: "https://www.carrefour.com.ar", region: askTheStore(carrefourShared)},
 	// Día has the same prices everywhere it was checked. The postal code says whether it sells there.
 	{source: "diaonline", baseUrl: "https://diaonline.supermercadosdia.com.ar", region: askTheStore(nil)},
-	{source: "disco", baseUrl: "https://www.disco.com.ar", pricedPerKilo: true, region: fromTable(discoBranches)},
-	{source: "jumbo", baseUrl: "https://www.jumbo.com.ar", pricedPerKilo: true, region: fromTable(jumboBranches)},
+	{source: "disco", baseUrl: "https://www.disco.com.ar", region: fromTable(discoBranches)},
+	{source: "jumbo", baseUrl: "https://www.jumbo.com.ar", region: fromTable(jumboBranches)},
 	{source: "masonline", baseUrl: "https://www.masonline.com.ar", region: askTheStore(masonlineShared)},
-	{source: "vea", baseUrl: "https://www.vea.com.ar", pricedPerKilo: true, region: fromTable(veaBranches)},
+	{source: "vea", baseUrl: "https://www.vea.com.ar", region: fromTable(veaBranches)},
+}
+
+// shelf is what a chain answered for a search in one region. It is cached by region and not by
+// postal code, so every postal code served by the same branches of a chain shares it.
+type shelf struct {
+	Products []shelved
+	Failed   bool // the chain did not answer: remembered only briefly, so it is not asked on every search
+	Time     time.Time
+}
+
+// shelved keeps the fields that products.Schema leaves out of the public response and that decide
+// what is relevant.
+type shelved struct {
+	products.Schema
+	Category string
+	Barcodes []string
+}
+
+// shelfKey cannot clash with a general search, which is cached under the bare query: those never
+// have uppercase letters.
+func shelfKey(source string, region vtex.Region, query string) string {
+	return "REGION:" + source + ":" + region.Id + ":" + query
+}
+
+func cachedShelf(key string) (shelf, bool) {
+	var found shelf
+	cached, err := cache.Get(key)
+	if err != nil || cached == "" || json.Unmarshal([]byte(cached), &found) != nil {
+		return shelf{}, false
+	}
+	return found, true
+}
+
+// look gives what a chain has in a region, from the cache when it is there.
+func look(store chain, region vtex.Region, query string) (found shelf, cached bool) {
+	key := shelfKey(store.source, region, query)
+	if found, ok := cachedShelf(key); ok {
+		return found, true
+	}
+
+	list, err := vtex.Core(vtex.CoreProps{
+		BaseUrl: store.baseUrl, Source: store.source, Query: query, Region: region.Id,
+	})
+	found = shelf{Failed: err != nil, Time: time.Now()}
+	for _, product := range list {
+		if product.Name == "" {
+			continue // the core leaves a blank one in place of each product without stock
+		}
+		found.Products = append(found.Products, shelved{product, product.Category, product.Barcodes})
+	}
+
+	expiration := config.REDIS_CACHE_EXPIRATION
+	if found.Failed {
+		expiration = config.PARTIAL_CACHE_EXPIRATION
+	}
+	encoded, _ := json.Marshal(found)
+	cache.Set(key, string(encoded), expiration)
+
+	return found, false
 }
 
 // RegionalResult is what the stores answered for a postal code.
@@ -49,6 +111,10 @@ type RegionalResult struct {
 	Without []string
 	// Branches is the branch or city whose prices each chain gave, where it has a name.
 	Branches map[string]string
+	// Time is when the oldest of the prices was read.
+	Time time.Time
+	// Cached is true when no store had to be asked for prices.
+	Cached bool
 }
 
 // SearchRegion searches every chain with the prices of a postal code.
@@ -58,9 +124,10 @@ func SearchRegion(query, postalCode string) RegionalResult {
 
 func searchChains(chains []chain, query, postalCode string) RegionalResult {
 	type answer struct {
-		products []products.Schema
-		region   *vtex.Region
-		failed   bool
+		shelf  shelf
+		cached bool
+		region *vtex.Region
+		failed bool
 	}
 	answers := make([]answer, len(chains))
 
@@ -86,31 +153,33 @@ func searchChains(chains []chain, query, postalCode string) RegionalResult {
 				return
 			}
 
-			found, err := vtex.RegionalCore(vtex.RegionalProps{
-				BaseUrl:       store.baseUrl,
-				Source:        store.source,
-				Query:         query,
-				Region:        *region,
-				PricedPerKilo: store.pricedPerKilo,
-			})
-			answers[i] = answer{products: found, region: region, failed: err != nil}
+			found, cached := look(store, *region, query)
+			answers[i] = answer{shelf: found, cached: cached, region: region, failed: found.Failed}
 		}(i, store)
 	}
 	wg.Wait()
 
-	result := RegionalResult{Branches: map[string]string{}}
+	result := RegionalResult{Branches: map[string]string{}, Time: time.Now(), Cached: true}
 	for i, got := range answers {
 		source := chains[i].source
-		switch {
-		case got.failed:
-			result.Failed = append(result.Failed, source)
-		case got.region == nil:
+		if got.region == nil && !got.failed {
 			result.Without = append(result.Without, source)
-		default:
-			result.Products = append(result.Products, got.products...)
-			if got.region.Name != "" {
-				result.Branches[source] = got.region.Name
-			}
+			continue
+		}
+		result.Cached = result.Cached && got.cached
+		if got.failed {
+			result.Failed = append(result.Failed, source)
+			continue
+		}
+		for _, product := range got.shelf.Products {
+			product.Schema.Category, product.Schema.Barcodes = product.Category, product.Barcodes
+			result.Products = append(result.Products, product.Schema)
+		}
+		if got.region.Name != "" {
+			result.Branches[source] = got.region.Name
+		}
+		if got.shelf.Time.Before(result.Time) {
+			result.Time = got.shelf.Time
 		}
 	}
 	return result

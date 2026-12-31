@@ -11,23 +11,40 @@ const resultsPerStore = 10
 
 var barcode = regexp.MustCompile(`^\d{8,14}$`)
 
-// searchQuery is written here instead of using the one the stores have saved: that one is identified by a hash that
+// The query is written here instead of using the one the stores have saved: that one is identified by a hash that
 // changes every few months. Only the fields we read are asked for, so the answers are small.
 //
-// A region goes in as a selectedFacets argument (key "region-id"), and its price comes in the offer of the seller:
-// priceRange always has the one of the default region.
-const searchQuery = `query($q:String,$to:Int){productSearch(fullText:$q,to:$to,hideUnavailableItems:true)` +
-	`@context(provider:"vtex.search-graphql"){products{productId productName linkText categories ` +
-	`items{ean measurementUnit images{imageUrl} ` +
-	`sellers{sellerDefault commertialOffer{Price ListPrice AvailableQuantity}}}}}}`
+// With a region the price comes in the offer of the seller: priceRange always has the one of the default region.
+const (
+	searchQuery = `query($q:String,$to:Int){productSearch(fullText:$q,to:$to,hideUnavailableItems:true)` + searchFields
+
+	regionalSearchQuery = `query($q:String,$to:Int,$facets:[SelectedFacetInput]){` +
+		`productSearch(fullText:$q,to:$to,hideUnavailableItems:true,selectedFacets:$facets)` + searchFields
+
+	searchFields = `@context(provider:"vtex.search-graphql"){products{productId productName linkText categories ` +
+		`items{ean measurementUnit images{imageUrl} ` +
+		`sellers{sellerDefault commertialOffer{Price ListPrice AvailableQuantity}}}}}}`
+)
 
 // SearchUrl is the search the stores use in their own pages. It gets the query already escaped.
 func SearchUrl(escapedQuery string) string {
+	return searchUrl(escapedQuery, "")
+}
+
+// searchUrl is the same search, with the prices of a region when there is one.
+func searchUrl(escapedQuery, region string) string {
 	query, err := url.PathUnescape(escapedQuery)
 	if err != nil {
 		query = escapedQuery
 	}
-	variables, _ := json.Marshal(map[string]any{"q": query, "to": resultsPerStore - 1})
+
+	text := searchQuery
+	variables := map[string]any{"q": query, "to": resultsPerStore - 1}
+	if region != "" {
+		text = regionalSearchQuery
+		variables["facets"] = []map[string]string{{"key": "region-id", "value": region}}
+	}
+	encoded, _ := json.Marshal(variables)
 
 	params := url.Values{}
 	params.Set("workspace", "master")
@@ -35,8 +52,8 @@ func SearchUrl(escapedQuery string) string {
 	params.Set("appsEtag", "remove")
 	params.Set("domain", "store")
 	params.Set("locale", "es-AR")
-	params.Set("query", searchQuery)
-	params.Set("variables", string(variables))
+	params.Set("query", text)
+	params.Set("variables", string(encoded))
 	return "/_v/segment/graphql/v1/?" + params.Encode()
 }
 

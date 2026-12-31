@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -19,7 +20,7 @@ const regionLifetime = 24 * time.Hour
 
 // Region is the area a regional search looks at.
 type Region struct {
-	Id   string // the value of the region-id facet
+	Id   string // the value of the region-id facet, empty for the store's default prices
 	Name string // for people: the store or the city whose prices these are
 }
 
@@ -100,6 +101,9 @@ func ResolveRegion(baseUrl, postalCode string, shared []string) (*Region, error)
 			}
 		}
 	}
+
+	// In a fixed order, so the same branches are always the same region and share their cache.
+	sort.Strings(sellers)
 
 	var region *Region
 	if len(sellers) > 0 {

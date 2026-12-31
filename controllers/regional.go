@@ -1,15 +1,14 @@
 package controllers
 
 import (
-	"encoding/json"
 	"net/http"
-	"time"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 
+	"ratoneando/config"
 	"ratoneando/products"
 	"ratoneando/scrapers"
-	"ratoneando/utils/cache"
 )
 
 // validPostalCode accepts the four digits of an Argentine postal code (5000, 1425).
@@ -25,19 +24,15 @@ func validPostalCode(postalCode string) bool {
 	return true
 }
 
-// regionalCacheKey keeps the prices of a place apart from the general ones, which are cached under
-// the bare query. The query has no uppercase letters, so the prefix cannot clash with one.
-func regionalCacheKey(postalCode, query string) string {
-	return "CP:" + postalCode + ":" + query
-}
-
-// regionalResponse builds the answer for a postal code. It never touches the price history: that
-// one is stored without a region, so another city's price would look like a rise or a drop.
+// regionalResponse builds the answer for a postal code, filtered and sorted like the general one.
+// It never touches the price history: that one is stored without a region, so another city's price
+// would look like a rise or a drop.
 func regionalResponse(postalCode, query string, result scrapers.RegionalResult) gin.H {
+	filtered := products.Filter(result.Products, query)
 	return gin.H{
-		"products":            products.Sort(products.Fuzzy(result.Products, query)),
+		"products":            products.Sort(products.MarkRelated(filtered, query)),
 		"failedScrapers":      result.Failed,
-		"timestamp":           time.Now(),
+		"timestamp":           result.Time,
 		"postalCode":          postalCode,
 		"branches":            result.Branches,
 		"storesWithoutBranch": result.Without,
@@ -45,28 +40,22 @@ func regionalResponse(postalCode, query string, result scrapers.RegionalResult) 
 }
 
 // regionalSearch answers a search that carries a postal code. The query was already validated.
+// What each chain answers is cached in scrapers, by region.
 func regionalSearch(c *gin.Context, query, postalCode string) {
 	if !validPostalCode(postalCode) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Postal code must have four digits."})
 		return
 	}
 
-	key := regionalCacheKey(postalCode, query)
-	if cached, _ := cache.Get(key); cached != "" {
-		response := gin.H{}
-		json.Unmarshal([]byte(cached), &response)
-
-		c.Header("Cache-Control", hitCacheControl(response))
-		c.Header("X-Cache", "HIT")
-		c.JSON(http.StatusOK, response)
-		return
-	}
-
 	result := scrapers.SearchRegion(query, postalCode)
-	response := regionalResponse(postalCode, query, result)
 
-	stringified, _ := json.Marshal(response)
-	cache.Set(key, string(stringified), cacheExpiration(result.Failed))
-
-	c.JSON(http.StatusOK, response)
+	if len(result.Failed) > 0 {
+		c.Header("Cache-Control", "public, max-age="+strconv.Itoa(config.PARTIAL_CACHE_EXPIRATION))
+	} else {
+		c.Header("Cache-Control", "public, max-age="+config.RESPONSE_CACHE_EXPIRATION)
+	}
+	if result.Cached {
+		c.Header("X-Cache", "HIT")
+	}
+	c.JSON(http.StatusOK, regionalResponse(postalCode, query, result))
 }
