@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -77,6 +78,14 @@ func fetchAndParse[ResponseStructure any](searchUrl string) (ResponseStructure, 
 		}
 	}
 
+	// An error in JSON that isn't in the list below would look like a store without products.
+	if resp.StatusCode >= http.StatusBadRequest {
+		return responseStructure, &failure{
+			message:   fmt.Sprintf("Store answered with an error (status %d, starts with %q)", resp.StatusCode, snippet(body)),
+			retryable: true,
+		}
+	}
+
 	var errorCheck apiErrors
 	if err := json.Unmarshal(body, &errorCheck); err == nil && len(errorCheck.Errors) > 0 {
 		first := errorCheck.Errors[0]
@@ -103,8 +112,11 @@ func Core[ResponseStructure any, RawProduct any](props CoreProps[ResponseStructu
 		}
 
 		logger.LogError(fmt.Sprintf("%s: %s [attempt %d of %d]", problem.message, label, attempt, maxAttempts))
-		if !problem.retryable || attempt >= maxAttempts {
+		if attempt >= maxAttempts || (!problem.retryable && props.FallbackPattern == nil) {
 			return nil, errors.New(props.Source)
+		}
+		if props.FallbackPattern != nil {
+			searchUrl = props.BaseUrl + props.FallbackPattern(escapedQuery)
 		}
 		time.Sleep(retryDelay)
 	}

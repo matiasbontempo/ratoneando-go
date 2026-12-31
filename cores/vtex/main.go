@@ -8,58 +8,42 @@ import (
 )
 
 func Core(props CoreProps) ([]products.Schema, error) {
-	return api.Core(api.CoreProps[ResponseStructure, RawProduct]{
-		Query:         props.Query,
-		BaseUrl:       props.BaseUrl + "/_v/segment/graphql/v1/",
-		SearchPattern: EncodeQuery,
-		Source:        props.Source,
-		Normalizer: func(response ResponseStructure) []RawProduct {
-			products := response.Data.ProductSuggestions.Products
-			expandedProducts := make([]RawProduct, len(products))
-
-			for i, product := range products {
-				properties := make(map[PropertyName]string)
-				for _, property := range product.Properties {
-					properties[property.Name] = property.Values[0]
-				}
-
-				expandedProducts[i] = RawProduct{
-					ResponseProduct: product,
-					Properties:      properties,
-				}
+	return api.Core(api.CoreProps[Response, Product]{
+		Query:           props.Query,
+		BaseUrl:         props.BaseUrl,
+		SearchPattern:   SearchUrl,
+		FallbackPattern: CatalogUrl,
+		Source:          props.Source,
+		Normalizer:      func(response Response) []Product { return response.Products },
+		Extractor: func(product Product) products.ExtendedSchema {
+			if len(product.Items) == 0 || len(product.Items[0].Images) == 0 {
+				return products.ExtendedSchema{Unavailable: true}
 			}
-
-			return expandedProducts
-		},
-		Extractor: func(normalizedProduct RawProduct) products.ExtendedSchema {
-			// Add bounds checking before accessing array
-			if len(normalizedProduct.Items) == 0 {
-				return products.ExtendedSchema{}
-			}
-			if len(normalizedProduct.Items[0].Images) == 0 {
-				return products.ExtendedSchema{}
-			}
+			item := product.Items[0]
+			offer, available := item.offer()
 
 			var category string
-			if len(normalizedProduct.Categories) > 0 {
-				category = normalizedProduct.Categories[0] // the most specific one goes first
+			if len(product.Categories) > 0 {
+				category = product.Categories[0]
 			}
 
 			var barcodes []string
-			for _, item := range normalizedProduct.Items {
+			for _, item := range product.Items {
 				barcodes = append(barcodes, item.Ean)
 			}
 
 			return products.ExtendedSchema{
-				ID:        normalizedProduct.ProductId,
-				Name:      normalizedProduct.ProductName,
-				Link:      fmt.Sprintf("%s/%s/p", props.BaseUrl, normalizedProduct.LinkText),
-				Image:     normalizedProduct.Items[0].Images[0].ImageUrl,
-				Price:     normalizedProduct.PriceRange.SellingPrice.LowPrice,
-				ListPrice: normalizedProduct.PriceRange.ListPrice.LowPrice,
-				Source:    props.Source,
-				Category:  category,
-				Barcodes:  barcodes,
+				ID:          product.ProductId,
+				Name:        product.ProductName,
+				Link:        fmt.Sprintf("%s/%s/p", props.BaseUrl, product.LinkText),
+				Image:       item.Images[0].ImageUrl,
+				Unavailable: !available,
+				Price:       offer.Price,
+				ListPrice:   offer.ListPrice,
+				Unit:        item.unit(),
+				Source:      props.Source,
+				Category:    category,
+				Barcodes:    barcodes,
 			}
 		},
 	})
