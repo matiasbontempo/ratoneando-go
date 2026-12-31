@@ -34,6 +34,8 @@ var (
 	// "4 Unidades X 330 Ml"
 	unitsTimesSizeRegex = regexp2.MustCompile(`(?<![\p{L}\d.,])([0-9]{1,2}) ?(?:unidades|unid|uni|uds?|un|u) ?(?:x|de) ?([0-9]+(?:[.,][0-9]{1,3})?) ?(`+liquidOnly+`)`+wordEnd, 0)
 
+	weightRegex = regexp2.MustCompile(sizeStart+`(kilos?|kgs?|gramos?|grs?|g)`+wordEnd, 0)
+
 	barsRegex = regexp2.MustCompile(`(?<![\p{L}\d.,])(?:x ?([0-9]{1,2})(?![\d.,]| ?(?:kilos?|kgs?|gramos?|grs?|g)(?![\p{L}]))|([0-9]{1,2}) ?(?:unidades|unid|uni|uds?|un|u)(?![\p{L}]))`, 0)
 
 	sachetsRegex = regexp2.MustCompile(`(?<![\p{L}\d.,])([0-9]{1,3}) ?(?:saquitos?|saq|sobres?)`+wordEnd, 0)
@@ -130,17 +132,20 @@ func extractSize(title string) (string, float64, bool) {
 		}
 	}
 
+	if isPerBar(title) {
+		if unit, factor, ok := matchSize(weightRegex, title); ok && factor <= maxSoapBar {
+			if groups := findGroups(barsRegex, title); groups != nil {
+				if count := packCount(groups[1] + groups[2]); count > 0 {
+					return unit, factor * float64(count), true
+				}
+			}
+		}
+	}
+
 	unit, factor, ok := matchSize(unitRegex, title)
 	if ok && unit == liters {
 		if isSixPack, err := sixPackRegex.MatchString(title); err == nil && isSixPack {
 			return unit, factor * 6, true
-		}
-	}
-	if ok && unit == kilo && factor <= maxSoapBar && isPerBar(title) {
-		if groups := findGroups(barsRegex, title); groups != nil {
-			if count := packCount(groups[1] + groups[2]); count > 0 {
-				return unit, factor * float64(count), true
-			}
 		}
 	}
 	return unit, factor, ok
