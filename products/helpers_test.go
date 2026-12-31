@@ -47,3 +47,19 @@ func TestFuzzyKeepsNearlyIdenticalNames(t *testing.T) {
 		t.Fatalf("expected both milk products, got %v", names(got))
 	}
 }
+
+func TestSortLeavesProductsWithoutUnitLast(t *testing.T) {
+	list := []Schema{
+		{Name: "Galletitas Pepitas De Batata", UnitPrice: 4490},
+		{Name: "Galletitas Traviata 108g", UnitPrice: 9259, Unit: "KG"},
+		{Name: "Galletitas Pepas 500 Gr", UnitPrice: 4790, Unit: "KG"},
+	}
+
+	got := names(Sort(list))
+	want := []string{"Galletitas Pepas 500 Gr", "Galletitas Traviata 108g", "Galletitas Pepitas De Batata"}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("expected %v, got %v", want, got)
+		}
+	}
+}

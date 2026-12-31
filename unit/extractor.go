@@ -1,7 +1,6 @@
 package unit
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -24,14 +23,29 @@ const (
 var (
 	unitRegex = regexp2.MustCompile(sizeStart+`(`+sizeUnits+`)`+wordEnd, 0)
 
-	// "473 ml x 6 un": the size is per unit, so the pack holds count times that size. Only for liquids,
-	// where it is unambiguous. For weights the same wording is sometimes the total ("100 g x 50 un").
-	sizeTimesCountRegex = regexp2.MustCompile(sizeStart+`(`+liquidOnly+`)`+wordEnd+` ?(?:x|por) ?([0-9]{1,2}) ?(?:unidades|unid|uni|un|u)`+wordEnd, 0)
+	// "473 ml x 6 un", "473cc 6un": the size is per unit, so the pack holds count times that size. Only for
+	// liquids, where it is unambiguous. For weights the same wording is sometimes the total ("100 g x 50 un").
+	sizeTimesCountRegex = regexp2.MustCompile(sizeStart+`(`+liquidOnly+`)`+wordEnd+`\.? ?(?:(?:x|por) ?)?([0-9]{1,2}) ?(?:unidades|unid|uni|un|u)`+wordEnd, 0)
+
+	// "24x285gr", "6 x 473 ml". Group 2 tells both apart: with spaces the number may belong to the name
+	// ("Nutrilon 3 x 800 g"), so only the usual pack sizes are trusted.
+	countTimesSizeRegex = regexp2.MustCompile(`(?<![\p{L}\d.,°º])([0-9]{1,2})( ?)x ?([0-9]+(?:[.,][0-9]{1,3})?) ?(`+liquidOnly+`|kilos?|kgs?|gramos?|grs?|g)`+wordEnd, 0)
+
+	sixPackRegex = regexp2.MustCompile(`(?<![\p{L}])six ?-?pack`+wordEnd, 0)
+
+	// "Tregar125g": last resort, for names where the store forgot the space.
+	gluedSizeRegex = regexp2.MustCompile(`(?<=\p{L}{3})([0-9]{2,4}) ?(ml|cc|grs?|g)`+wordEnd, 0)
+
+	metersRegex           = regexp2.MustCompile(`(?<![\d.,])([0-9]{2,3}) ?(?:metros|mts?|m)`+wordEnd, 0)
+	rollsRegex            = regexp2.MustCompile(`(?<![\p{L}\d.,])(?:([0-9]{1,2}) ?(?:x|unidades|unid|uni|uds?|un|u|rollos)(?![\p{L}])|x ?([0-9]{1,2})(?![\d.,]| ?(?:metros|mts?|m)(?![\p{L}])))`, 0)
+	sheetsTimesRollsRegex = regexp2.MustCompile(`(?<![\d.,])[0-9]{2,3} ?un ?x ?([0-9]{1,2}) ?un`+wordEnd, 0)
 
 	perKiloRegex = regexp2.MustCompile(`(?<![\p{L}])(?:x|por) ?(?:kg|kilos?)`+wordEnd, 0)
 )
 
 const maxPackCount = 24
+
+var usualPacks = map[int]bool{6: true, 12: true, 18: true, 24: true}
 
 var unitAliases = map[string]string{
 	"litro": "l", "litros": "l", "lt": "l", "lts": "l",
@@ -55,33 +69,137 @@ func ExtractUnit(prod products.ExtendedSchema) (string, float64) {
 
 	title := strings.ToLower(prod.Name)
 
-	if pack, err := sizeTimesCountRegex.FindStringMatch(title); err == nil && pack != nil {
-		size, sizeErr := parseNumber(pack.Groups()[1].String())
-		count, countErr := strconv.Atoi(pack.Groups()[3].String())
-		if sizeErr == nil && countErr == nil && count >= 2 && count <= maxPackCount {
-			unit := canonicalUnit(pack.Groups()[2].String())
-			return unitMapper[strings.ToUpper(unit)], computeUnitFactor(size, unit) * float64(count)
+	if unit, factor, ok := extractPaper(title); ok {
+		return unit, factor
+	}
+	if unit, factor, ok := extractBundle(title); ok {
+		return unit, factor
+	}
+	if unit, factor, ok := extractSize(title); ok {
+		return unit, factor
+	}
+	if perKilo, err := perKiloRegex.MatchString(title); err == nil && perKilo {
+		return kilo, 1
+	}
+	if unit, factor, ok := matchSize(gluedSizeRegex, title); ok {
+		return unit, factor
+	}
+	return prod.Unit, 1
+}
+
+// extractSize reads the content of a single product, multiplying it when the title says it is a pack.
+func extractSize(title string) (string, float64, bool) {
+	if groups := findGroups(countTimesSizeRegex, title); groups != nil {
+		count := packCount(groups[1])
+		glued := groups[2] == ""
+		if count > 0 && (glued || usualPacks[count]) {
+			if unit, factor, ok := toUnit(groups[3], groups[4]); ok {
+				return unit, factor * float64(count), true
+			}
 		}
 	}
 
-	matches, err := unitRegex.FindStringMatch(title)
-
-	if err != nil || matches == nil {
-		if perKilo, perKiloErr := perKiloRegex.MatchString(title); perKiloErr == nil && perKilo {
-			return kilo, 1
+	if groups := findGroups(sizeTimesCountRegex, title); groups != nil {
+		if count := packCount(groups[3]); count > 0 {
+			if unit, factor, ok := toUnit(groups[1], groups[2]); ok {
+				return unit, factor * float64(count), true
+			}
 		}
-		return prod.Unit, 1
 	}
 
-	parsedValue, err := parseNumber(matches.Groups()[1].String())
+	unit, factor, ok := matchSize(unitRegex, title)
+	if ok && unit == liters {
+		if isSixPack, err := sixPackRegex.MatchString(title); err == nil && isSixPack {
+			return unit, factor * 6, true
+		}
+	}
+	return unit, factor, ok
+}
+
+// extractBundle adds up products sold together ("Coca Cola 1,75 Lt & Sprite 1,75 Lt"). It only applies when
+// at least two parts carry a size and all of them are weights or all of them are volumes.
+func extractBundle(title string) (string, float64, bool) {
+	parts := strings.FieldsFunc(title, func(r rune) bool { return r == '&' || r == '+' })
+	bundleUnit, total, sized := "", 0.0, 0
+	for _, part := range parts {
+		unit, factor, ok := extractSize(part)
+		if !ok {
+			continue
+		}
+		if (unit != kilo && unit != liters) || (bundleUnit != "" && unit != bundleUnit) {
+			return "", 0, false
+		}
+		bundleUnit = unit
+		total += factor
+		sized++
+	}
+	return bundleUnit, total, sized >= 2
+}
+
+// extractPaper handles rolls. Toilet paper is compared by meter, because a roll can be 30 or 80 meters long.
+// Kitchen rolls are compared by roll: stores mix sheets per roll and sheets per pack, so sheets can't be trusted.
+func extractPaper(title string) (string, float64, bool) {
+	if strings.Contains(title, "higienico") || strings.Contains(title, "higiénico") {
+		length := findGroups(metersRegex, title)
+		count := findGroups(rollsRegex, title)
+		if length == nil || count == nil {
+			return "", 0, false
+		}
+		size, err := parseNumber(length[1])
+		rolls := count[1] + count[2]
+		number, countErr := strconv.Atoi(rolls)
+		if err != nil || countErr != nil || size <= 0 || number < 1 {
+			return "", 0, false
+		}
+		return meters, size * float64(number), true
+	}
+
+	if strings.Contains(title, "rollo") {
+		if groups := findGroups(sheetsTimesRollsRegex, title); groups != nil {
+			if count, err := strconv.Atoi(groups[1]); err == nil && count > 0 {
+				return units, float64(count), true
+			}
+		}
+	}
+	return "", 0, false
+}
+
+func matchSize(regex *regexp2.Regexp, title string) (string, float64, bool) {
+	groups := findGroups(regex, title)
+	if groups == nil {
+		return "", 0, false
+	}
+	return toUnit(groups[1], groups[2])
+}
+
+func toUnit(value, unit string) (string, float64, bool) {
+	size, err := parseNumber(value)
 	if err != nil {
-		fmt.Println("Error parsing content:", err)
-		return prod.Unit, 1
+		return "", 0, false
 	}
+	unit = canonicalUnit(unit)
+	return unitMapper[strings.ToUpper(unit)], computeUnitFactor(size, unit), true
+}
 
-	unit := canonicalUnit(matches.Groups()[2].String())
-	unitFactor := computeUnitFactor(parsedValue, unit)
-	return unitMapper[strings.ToUpper(unit)], unitFactor
+// packCount returns 0 when the number can't be a pack.
+func packCount(value string) int {
+	count, err := strconv.Atoi(value)
+	if err != nil || count < 2 || count > maxPackCount {
+		return 0
+	}
+	return count
+}
+
+func findGroups(regex *regexp2.Regexp, title string) []string {
+	match, err := regex.FindStringMatch(title)
+	if err != nil || match == nil {
+		return nil
+	}
+	groups := []string{}
+	for _, group := range match.Groups() {
+		groups = append(groups, group.String())
+	}
+	return groups
 }
 
 func parseNumber(value string) (float64, error) {

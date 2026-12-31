@@ -30,7 +30,13 @@ func Sort(productsList []Schema) []Schema {
 	sortedProducts := make([]Schema, len(productsList))
 	copy(sortedProducts, productsList)
 
-	sort.Slice(sortedProducts, func(i, j int) bool {
+	// Without a unit there is no unit price, only the full price in its place: those can't be compared, so
+	// they go last.
+	sort.SliceStable(sortedProducts, func(i, j int) bool {
+		iHasUnit, jHasUnit := sortedProducts[i].Unit != "", sortedProducts[j].Unit != ""
+		if iHasUnit != jHasUnit {
+			return iHasUnit
+		}
 		return sortedProducts[i].UnitPrice < sortedProducts[j].UnitPrice
 	})
 

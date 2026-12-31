@@ -138,10 +138,10 @@ func TestExtractUnitRealNames(t *testing.T) {
 			expectedFactor: 0.4,
 		},
 		{
-			name:           "Does not cut digits out of a multipack (24x285gr stays unrecognized)",
+			name:           "Multiplies a glued multipack (24x285gr)",
 			prod:           products.ExtendedSchema{Name: "Ens Atun Verde La Campagnola 24x285gr", Unit: "un"},
-			expectedUnit:   "un",
-			expectedFactor: 1,
+			expectedUnit:   "KG",
+			expectedFactor: 6.84,
 		},
 		{
 			name:           "Liquid size times count multiplies (473 Ml x 6 Un)",
@@ -190,6 +190,61 @@ func TestExtractUnitRealNames(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			unit, factor := ExtractUnit(tt.prod)
+			if unit != tt.expectedUnit {
+				t.Errorf("expected unit %s, got %s", tt.expectedUnit, unit)
+			}
+			if diff := factor - tt.expectedFactor; diff > 1e-9 || diff < -1e-9 {
+				t.Errorf("expected factor %f, got %f", tt.expectedFactor, factor)
+			}
+		})
+	}
+}
+
+// Names seen on the live site on 2026-12-31 with a wrong unit price, plus the look-alikes that must not change.
+func TestExtractUnitPacks(t *testing.T) {
+	tests := []struct {
+		title          string
+		expectedUnit   string
+		expectedFactor float64
+	}{
+		{"cerveza PATAGONIA 24.7 473cc 6un - PCK-6", "LT", 2.838},
+		{"cerveza STELLA ARTOIS Rubia 710cc 4un -", "LT", 2.84},
+		{"cerveza STELLA ARTOIS 0.0% 473cc sixpack", "LT", 2.838},
+		{"Cerveza Quilmes 6 x 473 ml", "LT", 2.838},
+		{"Combo Gaseosas Coca Cola Zero 1,75Lt & Lima Limon Sprite 1,75 Lt.", "LT", 3.5},
+		{"Yogur Entero Frutilla Tregar125g", "KG", 0.125},
+
+		{"Papel Higiénico Simple Hoja 30 mts 4 Ud.", "MT", 120},
+		{"Papel Higienico Simple Hoja 80mts 4 Ud.", "MT", 320},
+		{"Papel Higienico Elegante Simple Hoja 30 M 6 U", "MT", 180},
+		{"Papel Higienico Campanita Soft Simple Hoja 4 U 30 Mt", "MT", 120},
+		{"Papel Higienico Triple Hoja 4 Uni X 30mt", "MT", 120},
+		{"Papel Higienico Simple Hoja 4x30 M Family Care", "MT", 120},
+		{"Papel Higienico Simple Hoja 4 X 80 M Elegante", "MT", 320},
+		{"Papel higiénico hoja simple Carrefour Essential 4 x 30 mts", "MT", 120},
+		{"Papel higiénico hoja simple Carrefour Essential x4 80 mts.", "MT", 320},
+		{"Papel Higienico Triple Hoja Soft & Strong 4x30m Elite", "MT", 120},
+		{"Papel Higiénico Campanita Hoja Simple 4 U", "UN", 4},
+		{"Papel Higienico Felpita Doble Hoja 4x20", "", 1},
+
+		{"Rollo de Cocina Doble Hoja 180 Un x 3 Un Felpita", "UN", 3},
+		{"Rollo De Cocina Golf 3 Ud. 40 Mt.", "UN", 3},
+		{"Rollo de Cocina Doble Hoja 360 Paños x 3 Un Elegante", "UN", 3},
+
+		{"Cerveza 1890 Quilmes 354 Ml.", "LT", 0.354},
+		{"Cerveza Pure Gold X 330 Ml Stella Artois", "LT", 0.33},
+		{"Leche Infantil Nutrilon 3 x 800 g", "KG", 0.8},
+		{"Galletitas De Agua Traviata 540 G Pack 5u", "KG", 0.54},
+		{"Galletitas Pepitos Con Chips De Chocolate 357 Gr Pack X 3 U De 119 Gr", "KG", 0.357},
+		{"Galletitas Rellenas Con Crema Sabor Original 354 Gr X 3 Un Oreo", "KG", 0.354},
+		{"Huevos Color 6 Un Cuisine & Co", "UN", 6},
+		{"Galletitas Pepitas De Batata", "", 1},
+		{"Sarten 4 Huevos Multiflon", "", 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.title, func(t *testing.T) {
+			unit, factor := ExtractUnit(products.ExtendedSchema{Name: tt.title})
 			if unit != tt.expectedUnit {
 				t.Errorf("expected unit %s, got %s", tt.expectedUnit, unit)
 			}
