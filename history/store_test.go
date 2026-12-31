@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"ratoneando/config"
 )
 
 type testStore struct {
@@ -241,7 +243,7 @@ func TestPurgeSourcesDeletesOnlyTheNamedSources(t *testing.T) {
 	ts.advance(time.Hour)
 	record(t, ts, item(1100), other)
 
-	observations, skus, err := ts.PurgeSources([]string{"disco", "vea"})
+	observations, skus, err := ts.PurgeSources([]string{"disco", "vea"}, ts.clock.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,9 +264,45 @@ func TestPurgeWithNoMatchingSourceDoesNothing(t *testing.T) {
 	ts := newTestStore(t)
 	record(t, ts, item(1000))
 
-	observations, skus, err := ts.PurgeSources([]string{"nowhere"})
+	observations, skus, err := ts.PurgeSources([]string{"nowhere"}, ts.clock.Add(time.Hour))
 
 	if err != nil || observations != 0 || skus != 0 || ts.observations(t) != 1 {
 		t.Fatalf("unexpected purge result: %d %d %v", observations, skus, err)
+	}
+}
+
+func TestPurgeKeepsWhatWasRecordedAfterTheLimit(t *testing.T) {
+	ts := newTestStore(t)
+	old := item(500)
+	old.ID = "old"
+	record(t, ts, item(1000), old)
+	limit := ts.clock.Add(time.Hour)
+	ts.advance(48 * time.Hour)
+	record(t, ts, item(1100))
+
+	observations, skus, err := ts.PurgeSources([]string{"disco"}, limit)
+
+	if err != nil || observations != 2 || skus != 1 {
+		t.Fatalf("expected 2 readings and 1 product deleted, got %d %d %v", observations, skus, err)
+	}
+	if ts.observations(t) != 1 {
+		t.Fatal("the later reading must survive")
+	}
+	if ts.count(t, "SELECT first_seen FROM sku WHERE id = '1'") != int(ts.clock.Unix()) {
+		t.Fatal("expected first_seen to move to the oldest reading left")
+	}
+}
+
+func TestForgottenPurgeSettingDeletesNothing(t *testing.T) {
+	ts := newTestStore(t)
+	record(t, ts, item(1000))
+	config.HISTORY_PURGE_SOURCES = "disco"
+	config.HISTORY_PURGE_BEFORE = ""
+	t.Cleanup(func() { config.HISTORY_PURGE_SOURCES = "" })
+
+	purgeConfiguredSources(ts.Store)
+
+	if ts.observations(t) != 1 {
+		t.Fatal("a purge without a date must not delete anything")
 	}
 }

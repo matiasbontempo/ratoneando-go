@@ -232,9 +232,11 @@ func (s *Store) Record(items []Item) (Result, error) {
 	return result, tx.Commit()
 }
 
-// PurgeSources deletes every recorded product and reading of the given sources. It exists to
-// clean up after a scraper was recording the wrong store's products under a source name.
-func (s *Store) PurgeSources(sources []string) (observations, skus int64, err error) {
+// PurgeSources deletes the readings of the given sources recorded before a moment, and the products
+// left without any reading. It exists to clean up after a scraper was recording the wrong store's
+// products under a source name. The limit is what keeps a forgotten setting from deleting good
+// history on a later deploy.
+func (s *Store) PurgeSources(sources []string, before time.Time) (observations, skus int64, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -245,19 +247,28 @@ func (s *Store) PurgeSources(sources []string) (observations, skus int64, err er
 	defer tx.Rollback()
 
 	for _, source := range sources {
-		result, err := tx.Exec(`DELETE FROM observation WHERE source = ?`, source)
+		result, err := tx.Exec(`DELETE FROM observation WHERE source = ? AND ts < ?`, source, before.Unix())
 		if err != nil {
 			return 0, 0, err
 		}
 		deleted, _ := result.RowsAffected()
 		observations += deleted
 
-		result, err = tx.Exec(`DELETE FROM sku WHERE source = ?`, source)
+		result, err = tx.Exec(
+			`DELETE FROM sku WHERE source = ? AND NOT EXISTS
+			 (SELECT 1 FROM observation o WHERE o.source = sku.source AND o.id = sku.id)`, source)
 		if err != nil {
 			return 0, 0, err
 		}
 		deleted, _ = result.RowsAffected()
 		skus += deleted
+
+		// What is left was first seen when its oldest remaining reading was taken.
+		if _, err := tx.Exec(
+			`UPDATE sku SET first_seen = (SELECT MIN(ts) FROM observation o WHERE o.source = sku.source AND o.id = sku.id)
+			 WHERE source = ? AND first_seen < ?`, source, before.Unix()); err != nil {
+			return 0, 0, err
+		}
 
 		// Forget readings held back as suspicious for this source.
 		for key := range s.suspects {
