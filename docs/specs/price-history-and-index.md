@@ -45,7 +45,7 @@ Price history is the foundation. The index reuses its storage and its collection
 ## 2. Current system (relevant facts)
 
 - **Realtime lookup.** `GET /?q=` runs 8 scrapers in parallel (`controllers/normalized_scrapper.go`),
-  filters with a fuzzy match, sorts by unit price, and returns `products`, `failedScrapers` and
+  keeps the products with every word of the query, sorts by unit price, and returns `products`, `failedScrapers` and
   `timestamp`.
 - **Cache.** The whole response is cached in Redis by query string (`REDIS_CACHE_EXPIRATION`,
   default 28800 s, 8 hours). Nothing else is persisted. Redis has a 5 GB volume.
@@ -55,9 +55,9 @@ Price history is the foundation. The index reuses its storage and its collection
 - **Unit price.** If no unit can be extracted, `unitPrice` falls back to the pack `price`
   (`unit/calculator.go`). So "unit price" is sometimes really pack price. The index has to handle that.
 - **Unavailable products** are skipped in `cores/api/main.go` and leave zero-valued entries in the
-  slice, which the fuzzy filter then drops.
-- **Hosting.** One Railway service for the API, one for Redis, $5 plan. The VTEX query hash can
-  go stale (see `docs/runbooks/rotate-vtex-hash.md`).
+  slice, which the filter then drops.
+- **Hosting.** One Railway service for the API, one for Redis, $5 plan. The VTEX stores are
+  queried without keys (`cores/vtex/helpers.go`).
 
 ---
 
@@ -114,7 +114,7 @@ No user identifiers, IP addresses or request metadata are stored.
 **Where.** In `NormalizedScraper`, after the response is built on a cache miss, hand the filtered
 products to a goroutine. Do not wait for it.
 
-**What gets recorded.** Only products that passed the fuzzy filter, so unrelated results never enter
+**What gets recorded.** Only products that passed the filter, so unrelated results never enter
 the database.
 
 **Rules per product**
@@ -184,8 +184,8 @@ startup, the API starts with history disabled.
     index, but it is an extra service whose CPU and memory count against the plan's included usage.
     The Hobby plan includes $5 of usage and bills only the excess, so the question is how much
     headroom the account has today. That has not been measured.
-  - **Redis** is ruled out for history. It is already used as a cache that gets flushed
-    (`FLUSHDB` is part of the hash-rotation runbook), which would wipe the data.
+  - **Redis** is ruled out for history. It is already used as a cache that can be
+    flushed at any time, which would wipe the data.
   - **MongoDB and MySQL** offer no advantage over the two options above.
 - **Retention:** keep everything for now. At the estimated size it is not a problem.
 
@@ -355,7 +355,7 @@ Calendar time is dominated by data accumulation, not coding.
 |---|---|
 | A scraper returns wrong prices and they get stored | Sanity bounds, change audit log, pause the basket job when most stores fail, manual review of outliers |
 | A store changes its product IDs | Monitor sudden mass appearance and disappearance of SKUs per store |
-| Stale VTEX hash silently stops collection | Existing runbook, plus a canary and alert (not yet scheduled) |
+| A store changes its search and collection stops silently | The catalog as a second way in, plus a canary and alert (not yet scheduled) |
 | Deploy downtime from the volume (unconfirmed) | Test it, accept it, or move to Postgres |
 | Volume wiped by mistake (this deletes its backups too) | Treat the volume as untouchable; keep the nightly `VACUUM INTO` copy and consider an off-platform copy |
 | Redis and SQLite disagree on "last price" | Redis is only a cache; SQLite is the source of truth, rebuilt on miss |

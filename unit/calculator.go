@@ -20,6 +20,9 @@ func CalculateUnitInfo(prod products.ExtendedSchema) products.Schema {
 
 		ListPrice:  prod.ListPrice,
 		UnitFactor: unitFactor,
+
+		Category: prod.Category,
+		Barcodes: prod.Barcodes,
 	}
 }
 

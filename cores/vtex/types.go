@@ -1,83 +1,94 @@
 package vtex
 
+import (
+	"bytes"
+	"encoding/json"
+)
+
 type CoreProps struct {
 	BaseUrl string
 	Source  string
 	Query   string
-	Raw     bool
 }
 
-type PropertyName string
-
-const (
-	PricePerUnit               PropertyName = "pricePerUnit"
-	GramajeDeUnidadDeConsumo   PropertyName = "Gramaje de unidad de consumo"
-	GramajeLeyendaDeConversión PropertyName = "Gramaje leyenda de conversión"
-	GramajeDeUnidadDeMedida    PropertyName = "Gramaje de unidad de medida"
-)
-
-type Specification struct {
-	Name         string
-	OriginalName string
-	Values       []string
+type Offer struct {
+	Price             float64
+	ListPrice         float64
+	AvailableQuantity float64
 }
 
-type SpecificationGroup struct {
-	Name           string
-	OriginalName   string
-	Specifications []Specification
+type Seller struct {
+	SellerDefault   bool
+	CommertialOffer Offer // the typo is VTEX's
 }
 
-type Property struct {
-	Name   PropertyName
-	Values []string
+type Item struct {
+	Ean             string
+	MeasurementUnit string
+	Images          []struct {
+		ImageUrl string
+	}
+	Sellers []Seller
 }
 
-type ResponseProduct struct {
-	CacheId          string
-	ProductId        string
-	Description      string
-	ProductName      string
-	ProductReference string
-	Brand            string
-	LinkText         string
-	Categories       []string
-	CategoryId       string
-	PriceRange       *struct {
-		SellingPrice struct {
-			HighPrice float64
-			LowPrice  float64
-		}
-		ListPrice struct {
-			HighPrice float64
-			LowPrice  float64
+type Product struct {
+	ProductId   string
+	ProductName string
+	LinkText    string
+	Categories  []string // full paths, the most specific one first
+	Items       []Item
+}
+
+// Response is the list of products, whichever way the store was asked.
+type Response struct {
+	Products []Product
+}
+
+func (r *Response) UnmarshalJSON(raw []byte) error {
+	// The catalog answers with the list itself.
+	if bytes.HasPrefix(bytes.TrimSpace(raw), []byte("[")) {
+		return json.Unmarshal(raw, &r.Products)
+	}
+
+	var search struct {
+		Data struct {
+			ProductSearch struct {
+				Products []Product
+			}
 		}
 	}
-	SpecificationGroups []SpecificationGroup
-	Properties          []Property
-	Items               []struct {
-		Name             string
-		Ean              string
-		MeassurementUnit string
-		UnitMultiplier   float64
-		Images           []struct {
-			ImageUrl string
-		}
+	if err := json.Unmarshal(raw, &search); err != nil {
+		return err
 	}
+	r.Products = search.Data.ProductSearch.Products
+	return nil
 }
 
-type ResponseStructure struct {
-	Data struct {
-		ProductSuggestions struct {
-			Count      int
-			Misspelled *string
-			Operators  string
-			Products   []ResponseProduct
+// offer is what the store sells the product for. Marketplace products are also listed, without a price, under the
+// store itself.
+func (i Item) offer() (Offer, bool) {
+	var found Offer
+	for _, seller := range i.Sellers {
+		offer := seller.CommertialOffer
+		if offer.Price <= 0 || offer.AvailableQuantity <= 0 {
+			continue
+		}
+		if seller.SellerDefault {
+			return offer, true
+		}
+		if found.Price == 0 {
+			found = offer
 		}
 	}
+	return found, found.Price > 0
 }
 
-type RawProduct struct {
-	ResponseProduct
-	Properties map[PropertyName]string
+// unit is the one the price is for. Products sold by weight (meat, cold cuts, cheese, vegetables) have a price per
+// kilo, whatever weight the name mentions: that is only the size of the piece. For the rest the size has to be read
+// from the name.
+func (i Item) unit() string {
+	if i.MeasurementUnit == "kg" {
+		return "KG"
+	}
+	return ""
 }

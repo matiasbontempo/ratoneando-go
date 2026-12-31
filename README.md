@@ -74,30 +74,10 @@ go test ./...
 
 ## Herramientas
 
-Los request a VTEX necesitan un hash SHA256 que suele expirar cada algunos meses. Esta herramienta facilita la extracción y verificación de este hash.
-
-### Decodificador
-
-Recibe una URL y devuelve el hash decodificado.
+Las tiendas VTEX se consultan sin claves. Esta herramienta busca un producto en cada una y muestra qué devolvió.
 
 ```bash
-go run ./cmd/decode_vtex
-```
-
-### Verificador
-
-Lee el hash de las variables de entorno, genera una url con el hash y valida si es posible hacer el request.
-
-```bash
-go run./cmd/verify_vtex
-```
-
-### Estructura de comandos
-
-```
-cmd/
-  ├── decode_vtex/    # Comando para decodificar URLs VTEX
-  └── validate_vtex/  # Comando para validar URLs y hashes VTEX
+go run ./cmd/verify_stores yerba 1kg
 ```
 
 ## Contribuir

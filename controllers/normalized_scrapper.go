@@ -129,9 +129,9 @@ func NormalizedScraper(c *gin.Context) {
 		}
 	}
 
-	filteredProducts := products.Fuzzy(normalizedProducts, query)
+	filteredProducts := products.Filter(normalizedProducts, query)
 	history.Record(filteredProducts)
-	sortedProducts := products.Sort(filteredProducts)
+	sortedProducts := products.Sort(products.MarkRelated(filteredProducts, query))
 	history.Annotate(sortedProducts)
 
 	response := gin.H{

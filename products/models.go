@@ -22,11 +22,18 @@ type Schema struct {
 	Unit      string  `json:"unit,omitempty"`
 	UnitPrice float64 `json:"unitPrice,omitempty"`
 
+	// Related marks a product that mentions the query but is something else. It goes after the rest.
+	Related bool `json:"related,omitempty"`
+
 	History *PriceHistory `json:"history,omitempty"`
 
 	// Internal fields, used to record price history. They are not part of the public response.
 	ListPrice  float64 `json:"-"`
 	UnitFactor float64 `json:"-"`
+
+	// Internal fields, used to decide what is relevant. Category is the full path, as the store writes it.
+	Category string   `json:"-"`
+	Barcodes []string `json:"-"`
 }
 
 type ExtendedSchema struct {
@@ -41,4 +48,7 @@ type ExtendedSchema struct {
 	Unit        string  `json:"unit,omitempty"`
 	UnitPrice   float64 `json:"unitPrice,omitempty"`
 	UnitFactor  float64 `json:"unitFactor,omitempty"`
+
+	Category string   `json:"category,omitempty"`
+	Barcodes []string `json:"barcodes,omitempty"`
 }
