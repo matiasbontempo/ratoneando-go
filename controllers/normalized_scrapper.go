@@ -48,6 +48,13 @@ func NormalizedScraper(c *gin.Context) {
 		return
 	}
 
+	// With a postal code the prices are the ones of that place. They have their own path, so they
+	// never mix with the general cache or with the price history.
+	if postalCode := c.Query("cp"); postalCode != "" {
+		regionalSearch(c, query, postalCode)
+		return
+	}
+
 	// Cache
 	cacheResponse, _ := cache.Get(query)
 	if cacheResponse != "" {
