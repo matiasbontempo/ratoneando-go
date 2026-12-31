@@ -31,6 +31,13 @@ var (
 	// ("Nutrilon 3 x 800 g"), so only the usual pack sizes are trusted.
 	countTimesSizeRegex = regexp2.MustCompile(`(?<![\p{L}\d.,°º])([0-9]{1,2})( ?)x ?([0-9]+(?:[.,][0-9]{1,3})?) ?(`+liquidOnly+`|kilos?|kgs?|gramos?|grs?|g)`+wordEnd, 0)
 
+	// "4 Unidades X 330 Ml"
+	unitsTimesSizeRegex = regexp2.MustCompile(`(?<![\p{L}\d.,])([0-9]{1,2}) ?(?:unidades|unid|uni|uds?|un|u) ?(?:x|de) ?([0-9]+(?:[.,][0-9]{1,3})?) ?(`+liquidOnly+`)`+wordEnd, 0)
+
+	barsRegex = regexp2.MustCompile(`(?<![\p{L}\d.,])(?:x ?([0-9]{1,2})(?![\d.,]| ?(?:kilos?|kgs?|gramos?|grs?|g)(?![\p{L}]))|([0-9]{1,2}) ?(?:unidades|unid|uni|uds?|un|u)(?![\p{L}]))`, 0)
+
+	sachetsRegex = regexp2.MustCompile(`(?<![\p{L}\d.,])([0-9]{1,3}) ?(?:saquitos?|saq|sobres?)`+wordEnd, 0)
+
 	sixPackRegex = regexp2.MustCompile(`(?<![\p{L}])six ?-?pack`+wordEnd, 0)
 
 	// "Tregar125g": last resort, for names where the store forgot the space.
@@ -44,6 +51,9 @@ var (
 )
 
 const maxPackCount = 24
+
+// In kilos: a single bar of soap never weighs more than this, and a pack never weighs so little.
+const maxSoapBar = 0.15
 
 var usualPacks = map[int]bool{6: true, 12: true, 18: true, 24: true}
 
@@ -84,6 +94,11 @@ func ExtractUnit(prod products.ExtendedSchema) (string, float64) {
 	if unit, factor, ok := matchSize(gluedSizeRegex, title); ok {
 		return unit, factor
 	}
+	if groups := findGroups(sachetsRegex, title); groups != nil {
+		if count, err := strconv.Atoi(groups[1]); err == nil && count > 0 {
+			return units, float64(count)
+		}
+	}
 	return prod.Unit, 1
 }
 
@@ -94,6 +109,14 @@ func extractSize(title string) (string, float64, bool) {
 		glued := groups[2] == ""
 		if count > 0 && (glued || usualPacks[count]) {
 			if unit, factor, ok := toUnit(groups[3], groups[4]); ok {
+				return unit, factor * float64(count), true
+			}
+		}
+	}
+
+	if groups := findGroups(unitsTimesSizeRegex, title); groups != nil {
+		if count := packCount(groups[1]); count > 0 {
+			if unit, factor, ok := toUnit(groups[2], groups[3]); ok {
 				return unit, factor * float64(count), true
 			}
 		}
@@ -113,12 +136,28 @@ func extractSize(title string) (string, float64, bool) {
 			return unit, factor * 6, true
 		}
 	}
+	if ok && unit == kilo && factor <= maxSoapBar && isPerBar(title) {
+		if groups := findGroups(barsRegex, title); groups != nil {
+			if count := packCount(groups[1] + groups[2]); count > 0 {
+				return unit, factor * float64(count), true
+			}
+		}
+	}
 	return unit, factor, ok
+}
+
+// isPerBar tells if a weight next to a count is the weight of each piece ("90 Grs x 3 Un", "Multipack x3 120 Gr").
+// In general it can also be the total, but not for something as small as a bar of soap.
+func isPerBar(title string) bool {
+	return strings.Contains(title, "jabon") || strings.Contains(title, "jabón") || strings.Contains(title, "multipack")
 }
 
 // extractBundle adds up products sold together ("Coca Cola 1,75 Lt & Sprite 1,75 Lt"). It only applies when
 // at least two parts carry a size and all of them are weights or all of them are volumes.
 func extractBundle(title string) (string, float64, bool) {
+	if strings.HasPrefix(title, "combo") {
+		title = strings.ReplaceAll(title, " y ", " + ")
+	}
 	parts := strings.FieldsFunc(title, func(r rune) bool { return r == '&' || r == '+' })
 	bundleUnit, total, sized := "", 0.0, 0
 	for _, part := range parts {
