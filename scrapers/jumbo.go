@@ -13,8 +13,10 @@ type ResponseProduct struct {
 	ProductId   string   `json:"productId"`
 	ProductName string   `json:"productName"`
 	Link        string   `json:"link"`
+	Categories  []string `json:"categories"`
 	ProductData []string `json:"ProductData"`
 	Items       []struct {
+		Ean    string `json:"ean"`
 		Images []struct {
 			ImageUrl string `json:"imageUrl"`
 		} `json:"images"`
@@ -90,6 +92,16 @@ func Jumbo(query string) ([]products.Schema, error) {
 			return normalizedProducts
 		},
 		Extractor: func(rawProduct RawProduct) products.ExtendedSchema {
+			var category string
+			if len(rawProduct.Categories) > 0 {
+				category = rawProduct.Categories[0] // the most specific one goes first
+			}
+
+			var barcodes []string
+			for _, item := range rawProduct.Items {
+				barcodes = append(barcodes, item.Ean)
+			}
+
 			return products.ExtendedSchema{
 				ID:          rawProduct.ProductId,
 				Source:      "jumbo",
@@ -101,6 +113,8 @@ func Jumbo(query string) ([]products.Schema, error) {
 				ListPrice:   rawProduct.Items[0].Sellers[0].CommertialOffer.ListPrice,
 				Unit:        storeUnit(rawProduct.ProductData),
 				UnitFactor:  rawProduct.UnitMultiplierUn,
+				Category:    category,
+				Barcodes:    barcodes,
 			}
 		},
 	})

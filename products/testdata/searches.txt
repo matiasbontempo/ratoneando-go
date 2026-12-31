@@ -1,0 +1,152 @@
+# What the stores answered on 2026-12-31, in the order they answered it: the first results of each search.
+# "# search", "## store" and then "name | category | price".
+
+# asado
+## carrefour
+Asado de Novillo x kg | /Carnes y pescados/Carne vacuna/ | 12990
+Asado de Novillito x kg | /Carnes y pescados/Carne vacuna/ | 14500
+Carbon vegetal asados x 4 kg | /Carnes y pescados/Carbón y encendido/ | 6900
+Asado Huella Natural trozado x kg | /Carnes y pescados/Carne vacuna/ | 28800
+Asado banderita Signia x kg | /Carnes y pescados/Carne vacuna/ | 39900
+Kit de Asado Premium – Cuchillo + Chaira + Funda de Cuero | SCHMIEDEN | /Aire Libre y Ocio/Parrillas y accesorios/Accesorios para parrillas/ | 64639.41
+Tapa de asado de Novillo x kg | /Carnes y pescados/Carne vacuna/ | 13490
+Sal gruesa Dos Estrellas 1 kg. | /Almacén/Sal, aderezos y saborizadores/Sal/ | 1600
+Colita de cuadril de Novillito x kg | /Carnes y pescados/Carne vacuna/ | 22900
+## jumbo
+Asado Del Centro  Novillito | /Carnes/Carne Vacuna/Novillito/ | 19965
+Asado Minutero Premium | /Carnes/Carne Vacuna/La Hacienda Premium/ | 37699
+Asado Banderita Wagyu Congelado. | /Carnes/Carnes Especiales/ | 63845
+Asado Premium | /Carnes/Carne Vacuna/La Hacienda Premium/ | 33605
+Tapa De Asado Novillito | /Carnes/Carne Vacuna/Novillito/ | 15999
+Tenedor Asado Acacia -  La Hacienda - 41 X 3,5 Cm | /Tiempo Libre/Aire Libre y Exterior/Parrilla y Accesorios/ | 13900
+Cuchillo Mango Tavola Para Asado X 3 Un Tramontina | /Hogar y textil/Mesa/Cubiertos/ | 16749
+Espatula Asado Acacia 42 X 9cm La Hacienda | /Tiempo Libre/Aire Libre y Exterior/Parrilla y Accesorios/ | 16900
+## masonline
+Asado De Tira Congelado 1,2 Kg | /Carnicería y Pescadería/Carnicería/Carnes/ | 13999
+Asado De Tira De Novillito 1 Kg | /Carnicería y Pescadería/Carnicería/Carnes/ | 13999
+Sal 5 Pimientas Locos X El Asado 150g | /Almacén/Condimentos y Especias/Sal y Pimienta/ | 5099.25
+Sal Pimienta Ajo Y Limón Locos X El Asado 150g | /Almacén/Condimentos y Especias/Sal y Pimienta/ | 5099.25
+Chimichurri Ahumado Locos X El Asado 45g | /Almacén/Condimentos y Especias/Especias/ | 5736.75
+## diaonline
+Asado Envasado al Vacío x 1 Kg. | /Carnicería/Carne Vacuna/Cortes de Carne/ | 18500
+Asado x Kg. | /Carnicería/Carne Vacuna/Cortes de Carne/ | 15900
+Mayonesa Sabor Asado Hellmanns 250 Ml. | /Almacén/Aceites y Aderezos/Mayonesa, Mostaza y Ketchup/ | 2620
+Papas Fritas Lays Asado 77 Gr. | /Almacén/Picadas/Papas Fritas/ | 2520
+Tapa de Asado Envasado al Vacío x Kg. | /Carnicería/Carne Vacuna/Cortes de Carne/ | 18890
+
+# chocolate amargo
+## carrefour
+Chocolate amargo extra fino 80% Aguila 70 grs | /Desayuno y merienda/Golosinas y chocolates/Chocolates/ | 10200
+Chocolate amargo con naranja 60% Aguila 70 grs | /Desayuno y merienda/Golosinas y chocolates/Chocolates/ | 8450
+Tableta de chocolate amargo 80% cacao Aguila 130 grs | /Desayuno y merienda/Golosinas y chocolates/Chocolates/ | 12700
+Oblea Kitkat Dark 4 Fingers 41,5 grs | /Desayuno y merienda/Golosinas y chocolates/Chocolates/ | 1533.95
+Barra de cereal Zafrán doble chocolate sin tacc 42 grs | /Desayuno y merienda/Cereales y barritas/Barritas de cereales/ | 2000
+Tableta de chocolate semi amargo Nestlé 90 grs | /Desayuno y merienda/Golosinas y chocolates/Chocolates/ | 3240
+## jumbo
+Chocolate Amargo 60% Cacao 100 Grs Bonafide | /Almacén/Desayuno y Merienda/Cacao y Saborizantes/ | 6500
+Chocolate Karina Amargo X100gr | /Almacén/Golosinas y Chocolates/Chocolates/ | 6500
+Chocolate Semi Amargo X 25 Grs Nestle | /Almacén/Golosinas y Chocolates/Chocolates/ | 2400
+Helado Holsom Proteico De Chocolate Amargo X 1 | /Congelados/Helados y Postres/Helados/ | 14150
+Snacks Garbanzos Bañados Sabor Chocolate Semi-amargo 40 Grs Fit Beans | /Almacén/Snacks/Snacks/ | 1700
+Galletitas Butter Crisps Chocolate Amargo Jules Destrooper | /Almacén/Desayuno y Merienda/Galletitas Dulces/ | 10900
+Galletitas Chocotablet Chocolate Amargo 150gr Gullon | /Almacén/Desayuno y Merienda/Galletitas Dulces/ | 15450
+## diaonline
+Cereal Azucarado DIA Chocolate Semiamargo 200 Gr. | /Desayuno y Merienda/Cereales y Barras/Cereales/ | 3070
+Frambuesa Bañada Chocolate Amargo Aguila 150 Gr. | /Congelados/Helados y Postres/Palitos, Conos y Bombones/ | 8500
+
+# yerba 1kg playadito
+## masonline
+Yerba Mate Suave Playadito 1kg | /Desayunos y Meriendas/Yerbas/Yerba Común/ | 3699
+## diaonline
+Yerba Mate Playadito Suave 1 Kg. | /Desayuno y Merienda/Infusiones/Yerba mate/ | 4425
+
+# aceite natura girasol
+## masonline
+Aceite De Girasol Natura 1.5 L | /Almacén/Aceites, Vinagres y Aderezos/Aceites/ | 5601.75
+Aceite De Girasol Natural 900 Ml | /Almacén/Aceites, Vinagres y Aderezos/Aceites/ | 3539.25
+Aceite En Aerosol Natura Con Aceite De Girasol 120 Ml | /Almacén/Aceites, Vinagres y Aderezos/Aceites/ | 4649
+Aceite Mezcla Natura Girasol Y Oliva 900 Ml | /Almacén/Aceites, Vinagres y Aderezos/Aceites/ | 4949.25
+## diaonline
+Aceite de Girasol Natura 1,5 Lt. | /Almacén/Aceites y Aderezos/Aceites/ | 5965
+Aceite Girasol Natural 0,9 Lt. | /Almacén/Aceites y Aderezos/Aceites/ | 4715
+
+# leche
+## carrefour
+Leche Protein La Serenisima 1L | /Lácteos y productos frescos/Leches/Leches descremadas/ | 3200
+Leche La serenisima clásica 3% 1L | /Lácteos y productos frescos/Leches/Leches enteras/ | 3030
+Leche UAT parcialmente descremada Carrefour classic brik 1 lt. | /Lácteos y productos frescos/Leches/Leches descremadas/ | 1568.7
+## jumbo
+Leche Uat Proteina 1 Lts La Serenísima | /Lácteos/Leches/Leches Larga Vida/ | 3500
+Leche Descremada La Serenísima 2sachet 1lt | /Lácteos/Leches/Leches Refrigeradas/ | 2225
+## masonline
+Leche Descremada Check Larga Vida 1l | /Frescos/Lácteos/Leches/ | 1699
+Leche Entera Check Larga Vida 1 L | /Frescos/Lácteos/Leches/ | 1699
+
+# sal
+## carrefour
+Limpiador Oido con Camara HD + 7 Accesorios | /Electro y tecnología/Cuidado personal y salud/Salud y bienestar/ | 47942.1
+Irrigador Bucal Digital Recargable 9 modos + 6 boq | /Electro y tecnología/Cuidado personal y salud/Salud y bienestar/ | 93977.1
+Sal fina Celusal paquete 500 g. | /Almacén/Sal, aderezos y saborizadores/Sal/ | 1800
+Sal fina Dos Estrellas 500 g. | /Almacén/Sal, aderezos y saborizadores/Sal/ | 629
+## masonline
+Sal Fina Celusal Paquete 500 Gr | /Almacén/Condimentos y Especias/Sal y Pimienta/ | 1349.25
+Sal Gruesa Aliada 1 Kg | /Almacén/Condimentos y Especias/Sal y Pimienta/ | 1219
+## diaonline
+Sal Entrefina DIA Parrillera 500 Gr. | /Almacén/Aceites y Aderezos/Sal y Especias/ | 650
+Sal Gruesa Celusal 1 Kg. | /Almacén/Aceites y Aderezos/Sal y Especias/ | 2996
+
+# pan
+## carrefour
+Pan blanco Bimbo Artesano con Masa Madre 500 grs | /Panadería/Panificados/Panes lacteados y de mesa/ | 9400
+Pan rallado Carrefour classic 1 kg | /Almacén/Harinas/Pan rallado y rebozadores/ | 2640
+Levadura seca instantánea Calsa Mi Pan 10 g. | /Lácteos y productos frescos/Mantecas, margarinas y levaduras/ | 545
+Pan Salvado Fargo 600 grs | /Panadería/Panificados/Panes lacteados y de mesa/ | 8099
+## jumbo
+Pan para Pancho Briosh x 6 Un 210 Grs | /Panaderia y Pasteleria/Panadería Salada/Panificados/ | 3890
+Pan Blanco X 580 Grs Bimbo | /Almacén/Panificados/Lacteados/ | 8900
+Pan Dulce Especial Jumbo 1 Kg | /Panaderia y Pasteleria/Pasteleria/ | 20290
+## masonline
+Pan Rallado Preferido 1 Kg | /Panadería/Pan Rallado y Rebozadores/Pan Rallado/ | 3989
+Pan Lactal Blanco 550g | /Panadería/Pan Lactal/Pan Lactal Blanco/ | 3418.35
+
+# queso
+## carrefour
+Queso cuartirolo Tremblay x kg. | /Lácteos y productos frescos/Quesos/Quesos cremosos y mozzarellas/ | 9900
+Queso crema Casancrem clásico 290 grs | /Lácteos y productos frescos/Quesos/Quesos cremas y untables/ | 6235
+Queso rallado Tregar 120 g | /Lácteos y productos frescos/Quesos/Quesos rallados y en hebras/ | 6300
+La Paulina queso reggianito rallado 150 grs | /Lácteos y productos frescos/Quesos/Quesos rallados y en hebras/ | 7300
+## jumbo
+Queso Clásico Light Libre De Gluten X 460 Gr La Serenísima | /Quesos y Fiambres/Quesos/Quesos Untables/ | 6800
+queso cremoso LS CREMON | /Quesos y Fiambres/Quesos/Quesos Port Salut y Cremosos/ | 18900
+
+# huevo
+## carrefour
+Huevo blanco El Mercado carton 30 uni | /Lácteos y productos frescos/Huevos/ | 7058.7
+Huevos blancos El Mercado 6 uni | /Lácteos y productos frescos/Huevos/ | 2106.8
+## jumbo
+Huevos Blancos Medianos x 30 Un | /Frutas y Verduras/Huevos/ | 8500
+Huevos de Gallina x 12 Un | /Frutas y Verduras/Huevos/ | 4750
+## diaonline
+Huevos Frescos Santa Rita Blanco Grande 30 Un. | /Frutas y Verduras/Huevos/Huevos/ | 7990
+Huevo de Pascua Biznikke 100 Gr. | /Almacén/Golosinas y Alfajores/Chocolates/ | 4995
+Huevo Blanco Grande 12 Ud. | /Frutas y Verduras/Huevos/Huevos/ | 4390
+
+# jabón
+## carrefour
+Jabon en Barra Dove Original Individual 90 grs | /Perfumería y farmacia/Jabones/Jabones en barra/ | 2700
+Jabon líquido Ace clásico Doypack 3 lts | /Limpieza/Limpieza de la ropa/Jabones para la ropa/ | 9490
+Jabon de tocador dulces sueños Johnson's Baby 80 g. | /Mundo Bebé/Higiene para bebés/Jabones/ | 2100
+jabónera Carrefour beige | /Hogar/Baño/Accesorios de baño/ | 4390
+Jabonera Kaprimu relieve vidrio | /Hogar/Baño/Accesorios de baño/ | 8990
+## jumbo
+Jabón de Tocador Original 90 Grs x 3 Un Dove | /Perfumería/Cuidado Personal/Jabones/ | 7655
+Jabón Líquido para Diluir Bio-enzimas 500 Ml Skip | /Limpieza/Cuidado Para La Ropa/Detergente Para Ropa/ | 15251
+Jabón Líquido Ropa 3 Lts Ariel | /Limpieza/Cuidado Para La Ropa/Detergente Para Ropa/ | 17517
+
+# coca cola
+## masonline
+Gaseosa Coca Cola Sabor Original Menos Azúcares 2,25 L | /Bebidas/Gaseosas/Cola/ | 6349
+Gaseosa Coca-Cola Sabor Original 220 Ml | /Bebidas/Gaseosas/Cola/ | 1309
+## diaonline
+Gaseosa Coca-Cola Zero 2,5 Lt. | /Bebidas/Gaseosas/Cola/ | 6350
+Combo Gaseosas Regular Y Zero Coca Cola 3,5 Lt. | /Bebidas/Gaseosas/Cola/ | 7345

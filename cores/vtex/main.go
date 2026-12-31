@@ -40,6 +40,16 @@ func Core(props CoreProps) ([]products.Schema, error) {
 				return products.ExtendedSchema{}
 			}
 
+			var category string
+			if len(normalizedProduct.Categories) > 0 {
+				category = normalizedProduct.Categories[0] // the most specific one goes first
+			}
+
+			var barcodes []string
+			for _, item := range normalizedProduct.Items {
+				barcodes = append(barcodes, item.Ean)
+			}
+
 			return products.ExtendedSchema{
 				ID:        normalizedProduct.ProductId,
 				Name:      normalizedProduct.ProductName,
@@ -48,6 +58,8 @@ func Core(props CoreProps) ([]products.Schema, error) {
 				Price:     normalizedProduct.PriceRange.SellingPrice.LowPrice,
 				ListPrice: normalizedProduct.PriceRange.ListPrice.LowPrice,
 				Source:    props.Source,
+				Category:  category,
+				Barcodes:  barcodes,
 			}
 		},
 	})
