@@ -23,9 +23,11 @@ const (
 	regionalSearchQuery = `query($q:String,$to:Int,$facets:[SelectedFacetInput]){` +
 		`productSearch(fullText:$q,to:$to,hideUnavailableItems:true,selectedFacets:$facets)` + searchFields
 
-	searchFields = `@context(provider:"vtex.search-graphql"){products{productId productName linkText categories ` +
-		`items{ean measurementUnit images{imageUrl} ` +
-		`sellers{sellerDefault commertialOffer{Price ListPrice AvailableQuantity}}}}}}`
+	searchFields = `@context(provider:"vtex.search-graphql"){` + productFields + `}}`
+
+	productFields = `products{productId productName linkText categories ` +
+		`items{itemId ean measurementUnit unitMultiplier images{imageUrl} ` +
+		`sellers{sellerId sellerDefault commertialOffer{Price ListPrice AvailableQuantity}}}}`
 )
 
 // SearchUrl is the search the stores use in their own pages. It gets the query already escaped.
@@ -46,6 +48,10 @@ func searchUrl(escapedQuery, region, locale string) string {
 		text = regionalSearchQuery
 		variables["facets"] = []map[string]string{{"key": "region-id", "value": region}}
 	}
+	return graphqlUrl(text, variables)
+}
+
+func graphqlUrl(text string, variables map[string]any) string {
 	encoded, _ := json.Marshal(variables)
 
 	if locale == "" {

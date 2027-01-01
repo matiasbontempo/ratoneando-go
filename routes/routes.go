@@ -11,6 +11,7 @@ func RegisterRoutes(router *gin.Engine) {
 	router.GET("/", controllers.NormalizedScraper)
 	router.GET("/raw", controllers.NormalizedScraper)
 	router.GET("/history", controllers.PriceHistory)
+	router.GET("/list", controllers.ShoppingList)
 
 	// Health check route
 	router.GET("/health", controllers.Health)
