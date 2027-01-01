@@ -2,7 +2,10 @@ package inflation
 
 import (
 	"fmt"
+	"maps"
 	"math"
+	"math/rand/v2"
+	"slices"
 	"sort"
 	"time"
 )
@@ -10,343 +13,383 @@ import (
 // Argentina has no daylight saving time. Months are cut on local days, not on UTC days.
 var argentina = time.FixedZone("ART", -3*60*60)
 
-const dateLayout = "2006-01-02"
+// Start is the first day with prices that can be trusted: until the night before, the Vea scraper
+// recorded Jumbo's prices and Farmacity's were stored as Disco's.
+var Start = time.Date(2026, 10, 9, 0, 0, 0, 0, argentina)
 
-// Reading is one recorded price.
-type Reading struct {
+const (
+	maxGapDays  = 14  // a price is carried forward this many days after it was last seen
+	minDays     = 7   // days with a known price that a product needs to have a price for the month
+	minSeenDays = 10  // days it has to be seen on, out of the last three months
+	lowest      = 0.4 // a bigger change than these is an error or another product with the same code
+	highest     = 2.5
+)
+
+// What a month needs to be shown without anyone looking at it first.
+const (
+	minRaton     = 27   // of its 30 products
+	minFood      = 0.95 // of the weight of its groups
+	maxChange    = 8.0  // percent
+	maxMargin    = 4.0  // points between the low and the high
+	marginRounds = 2000
+)
+
+// Product is one product of one store and its prices, one per day at most, from the oldest.
+type Product struct {
 	Source string
 	ID     string
-	TS     int64 // unix seconds
-	Price  float64
+	Name   string
+	Unit   string  // KG, LT, MT or UN
+	Size   float64 // in that unit
+	Prices []DayPrice
 }
 
-// Entry says which store product stands for an item, and since when. A replaced product keeps its
-// entry with To set, and the new one starts with From.
-type Entry struct {
-	Item   string `json:"item"`
-	Source string `json:"source"`
-	ID     string `json:"id"`
-	Name   string `json:"name,omitempty"`
-	From   string `json:"from,omitempty"` // first day it counts, YYYY-MM-DD
-	To     string `json:"to,omitempty"`   // last day it counts
+type DayPrice struct {
+	Day   int // see DayOf
+	Price float64
 }
 
-type Options struct {
-	From         time.Time // readings before this moment are ignored
-	Until        time.Time // the end of the data, usually now
-	MinStores    int       // an item needs this many stores with a price in both months
-	MinDays      int       // a product needs this many days with a known price to have a monthly price
-	MaxGapDays   int       // a price is carried forward this many days after the last reading
-	MinCoverage  float64   // share of the items needed to publish a month
-	MinWeeks     int       // weeks of data needed to publish anything
-	LowRelative  float64   // a store's monthly change outside [Low, High] is dropped and reported
-	HighRelative float64
+// DayOf numbers the local days.
+func DayOf(t time.Time) int {
+	return int((t.Unix() - 3*60*60) / (24 * 60 * 60))
 }
 
-func DefaultOptions(until time.Time) Options {
-	return Options{
-		// The Vea scraper recorded Jumbo's prices, and Farmacity's were stored as Disco's, until the
-		// night of 7 to 8 October 2026.
-		From:         time.Date(2026, 10, 9, 0, 0, 0, 0, argentina),
-		Until:        until,
-		MinStores:    3,
-		MinDays:      7,
-		MaxGapDays:   14,
-		MinCoverage:  0.8,
-		MinWeeks:     8,
-		LowRelative:  0.5,
-		HighRelative: 2.0,
-	}
+// Part is what one product or group did in the month.
+type Part struct {
+	Name   string  `json:"name"`
+	Change float64 `json:"change"` // percent
+	Weight float64 `json:"weight"` // percent of the index
 }
 
-// Month is one point of the series.
+// Index is a change in percent, and between which values it would be 8 out of 10 times if the
+// products had been others of the same kind.
+type Index struct {
+	Change   float64 `json:"change"`
+	Low      float64 `json:"low"`
+	High     float64 `json:"high"`
+	Products int     `json:"products"` // compared in both months
+	Parts    []Part  `json:"parts"`    // the ones that moved it the most first
+}
+
+// Month is how much prices changed from the average of the month before to the average of this one.
 type Month struct {
-	Month         string   `json:"month"`
-	Average       float64  `json:"average"`       // index, base 100
-	AverageChange float64  `json:"averageChange"` // percent versus the previous month
-	Raton         float64  `json:"raton"`
-	RatonChange   float64  `json:"ratonChange"`
-	Saving        float64  `json:"saving"` // percent saved by buying each item at its cheapest store
-	Items         int      `json:"items"`  // items behind the change
-	BasketItems   int      `json:"basketItems"`
-	Complete      bool     `json:"complete"` // the month is over
-	Publishable   bool     `json:"publishable"`
-	WhyNot        []string `json:"whyNot,omitempty"`
+	Month string `json:"month"` // YYYY-MM
+	Raton Index  `json:"raton"` // what people search the most in Ratoneando
+	Food  Index  `json:"food"`  // food and drinks without alcohol, with INDEC's weights
 }
 
-// ItemChange is the audit line of one item in one month.
-type ItemChange struct {
-	Month   string   `json:"month"`
-	Item    string   `json:"item"`
-	Stores  []string `json:"stores"`
-	Average float64  `json:"average"` // price relative, 1.03 is +3%
-	Raton   float64  `json:"raton"`
-}
-
-// Dropped is something left out of a month, and why.
-type Dropped struct {
-	Month  string `json:"month"`
-	Item   string `json:"item"`
-	Source string `json:"source,omitempty"`
-	Reason string `json:"reason"`
-}
-
-type Report struct {
-	Months  []Month      `json:"months"`
-	Changes []ItemChange `json:"changes"`
-	Dropped []Dropped    `json:"dropped"`
-}
-
-func geomean(values []float64) float64 {
-	if len(values) == 0 {
-		return math.NaN()
-	}
+func mean(values []float64) float64 {
 	sum := 0.0
 	for _, v := range values {
-		sum += math.Log(v)
+		sum += v
 	}
-	return math.Exp(sum / float64(len(values)))
+	return sum / float64(len(values))
 }
 
-func median(values []float64) float64 {
-	sorted := append([]float64(nil), values...)
-	sort.Float64s(sorted)
-	mid := len(sorted) / 2
-	if len(sorted)%2 == 1 {
-		return sorted[mid]
+func percent(logarithm float64) float64 { return (math.Exp(logarithm) - 1) * 100 }
+
+// Problems says why a month should not be shown without looking at it first. Empty when it can be.
+func (m Month) Problems() (problems []string) {
+	if len(m.Raton.Parts) < minRaton {
+		problems = append(problems, fmt.Sprintf("raton: only %d products with prices", len(m.Raton.Parts)))
 	}
-	return (sorted[mid-1] + sorted[mid]) / 2
+	weight, all := 0.0, 0.0
+	byName := map[string]float64{}
+	for _, g := range basket.Food {
+		all += g.Weight
+		byName[g.Name] = g.Weight
+	}
+	for _, part := range m.Food.Parts {
+		weight += byName[part.Name]
+	}
+	if weight < minFood*all {
+		problems = append(problems, fmt.Sprintf("food: only %.0f%% of its weight has prices", weight/all*100))
+	}
+	for name, index := range map[string]Index{"raton": m.Raton, "food": m.Food} {
+		// Written so that what is not a number is a problem too.
+		if !(math.Abs(index.Change) <= maxChange) {
+			problems = append(problems, fmt.Sprintf("%s: %.1f%% is too much", name, index.Change))
+		}
+		if !(index.High-index.Low <= maxMargin) {
+			problems = append(problems, fmt.Sprintf("%s: the margin is %.1f points", name, index.High-index.Low))
+		}
+	}
+	sort.Strings(problems)
+	return problems
 }
 
-func startOfDay(t time.Time) time.Time {
-	t = t.In(argentina)
-	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, argentina)
-}
-
-type key struct{ source, id string }
-
-// dailyPrices gives one price per local day: the last one read that day, or the last known one if
-// it is not older than maxGap days. Days without a trustworthy price are left out.
-func dailyPrices(readings []Reading, options Options) map[string]float64 {
-	sorted := append([]Reading(nil), readings...)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].TS < sorted[j].TS })
-
-	days := map[string]float64{}
-	next := 0
-	var last Reading
-	for date := startOfDay(options.From); date.Before(options.Until); date = date.AddDate(0, 0, 1) {
-		end := date.AddDate(0, 0, 1).Unix()
-		for next < len(sorted) && sorted[next].TS < end {
-			if sorted[next].TS >= options.From.Unix() && sorted[next].Price > 0 {
-				last = sorted[next]
-			}
+// monthPrice is the logarithm of the average price over the days from first to last.
+func monthPrice(prices []DayPrice, first, last int) (float64, bool) {
+	sum, days, next := 0.0, 0, 0
+	for day := first; day <= last; day++ {
+		for next < len(prices) && prices[next].Day <= day {
 			next++
 		}
-		if last.Price == 0 {
+		if next == 0 || day-prices[next-1].Day > maxGapDays {
 			continue
 		}
-		age := int(date.Sub(startOfDay(time.Unix(last.TS, 0))).Hours() / 24)
-		if age <= options.MaxGapDays {
-			days[date.Format(dateLayout)] = last.Price
-		}
+		sum += math.Log(prices[next-1].Price)
+		days++
 	}
-	return days
+	if days < minDays {
+		return 0, false
+	}
+	return sum / float64(days), true
 }
 
-// monthlyPrices is the median of the daily unit prices of each month with enough days.
-func monthlyPrices(entry Entry, days map[string]float64, unitFactor float64, minDays int) map[string]float64 {
-	if unitFactor <= 0 {
-		unitFactor = 1
-	}
-	byMonth := map[string][]float64{}
-	for date, price := range days {
-		if (entry.From != "" && date < entry.From) || (entry.To != "" && date > entry.To) {
-			continue
-		}
-		byMonth[date[:7]] = append(byMonth[date[:7]], price/unitFactor)
-	}
+// changes are the logarithms of how much each product changed, by store.
+type changes map[string][]float64
 
-	months := map[string]float64{}
-	for month, prices := range byMonth {
-		if len(prices) >= minDays {
-			months[month] = median(prices)
+// byOwner puts together the stores of the same owner, always in the same order, because the margin is
+// drawn from them.
+func (c changes) byOwner() (owners [][][]float64) {
+	places := map[string]int{}
+	for _, source := range slices.Sorted(maps.Keys(c)) {
+		owner := Sources[source]
+		place, known := places[owner]
+		if !known {
+			place = len(owners)
+			places[owner] = place
+			owners = append(owners, nil)
 		}
+		owners[place] = append(owners[place], c[source])
 	}
-	return months
+	return owners
 }
 
-type quote struct {
-	source string
-	before float64
-	now    float64
+func (c changes) count() (n int) {
+	for _, values := range c {
+		n += len(values)
+	}
+	return n
 }
 
-// Compute builds the chained index. Every monthly change compares the same product of the same
-// store in both months, so a new, missing or replaced product never counts as a price change.
-func Compute(entries []Entry, products []Product, readings []Reading, options Options) (Report, error) {
-	factors := map[key]float64{}
+// Compute compares the prices of a month with the ones of the month before, always the same product
+// of the same store in both, so what is new or missing never counts as a change.
+func Compute(products []Product, month time.Time) Month {
+	return compute(products, month, DayOf(FirstDayNeeded(month)), DayOf(firstOf(month, 1))-1)
+}
+
+func firstOf(month time.Time, offset int) time.Time {
+	return time.Date(month.Year(), month.Month()+time.Month(offset), 1, 0, 0, 0, 0, argentina)
+}
+
+// FirstDayNeeded is where the prices that Compute needs start.
+func FirstDayNeeded(month time.Time) time.Time {
+	first := firstOf(month, -2)
+	if first.Before(Start) {
+		return Start
+	}
+	return first
+}
+
+// compute counts on how many days a product was seen from seenFirst to seenLast.
+func compute(products []Product, month time.Time, seenFirst, seenLast int) Month {
+	before, now, after := DayOf(firstOf(month, -1)), DayOf(firstOf(month, 0)), DayOf(firstOf(month, 1))
+	before = max(before, DayOf(Start))
+
+	raton := make([]changes, len(basket.Raton))
+	food := make([][]changes, len(basket.Food))
+	for i := range raton {
+		raton[i] = changes{}
+	}
+	for i, g := range basket.Food {
+		food[i] = make([]changes, len(g.Items))
+		for j := range food[i] {
+			food[i][j] = changes{}
+		}
+	}
+
 	for _, p := range products {
-		factors[key{p.Source, p.ID}] = p.UnitFactor
-	}
-	byProduct := map[key][]Reading{}
-	for _, r := range readings {
-		k := key{r.Source, r.ID}
-		byProduct[k] = append(byProduct[k], r)
-	}
-
-	type priced struct {
-		Entry
-		months map[string]float64
-	}
-	byItem := map[string][]priced{}
-	first := ""
-	for _, entry := range entries {
-		if _, known := itemByID(entry.Item); !known {
-			return Report{}, fmt.Errorf("unknown basket item %q", entry.Item)
-		}
-		k := key{entry.Source, entry.ID}
-		months := monthlyPrices(entry, dailyPrices(byProduct[k], options), factors[k], options.MinDays)
-		byItem[entry.Item] = append(byItem[entry.Item], priced{entry, months})
-		for month := range months {
-			if first == "" || month < first {
-				first = month
+		seen := 0
+		for _, price := range p.Prices {
+			if price.Day >= seenFirst && price.Day <= seenLast {
+				seen++
 			}
 		}
+		if seen < minSeenDays || Sources[p.Source] == "" {
+			continue
+		}
+		old, hadBefore := monthPrice(p.Prices, before, now-1)
+		new, hasNow := monthPrice(p.Prices, now, after-1)
+		if !hadBefore || !hasNow || new-old <= math.Log(lowest) || new-old >= math.Log(highest) {
+			continue
+		}
+
+		plain := plainName(p.Name)
+		for i, k := range basket.Raton {
+			if k.hasSize(p) && k.matches(plain) {
+				raton[i][p.Source] = append(raton[i][p.Source], new-old)
+			}
+		}
+		if i, j, ok := foodItem(plain); ok {
+			food[i][j][p.Source] = append(food[i][j][p.Source], new-old)
+		}
 	}
 
-	items := make([]string, 0, len(byItem))
-	for item := range byItem {
-		items = append(items, item)
-	}
-	sort.Strings(items)
-
-	report := Report{}
-	if first == "" {
-		return report, nil
-	}
-
-	saving := func(month string) float64 {
-		var ratios []float64
-		for _, item := range items {
-			cheapest := map[string]float64{}
-			for _, p := range byItem[item] {
-				if price, ok := p.months[month]; ok {
-					cheapest[p.Source] = price
-				}
-			}
-			if len(cheapest) < options.MinStores {
-				continue
-			}
-			prices, low := []float64{}, math.Inf(1)
-			for _, price := range cheapest {
-				prices = append(prices, price)
-				low = math.Min(low, price)
-			}
-			ratios = append(ratios, low/geomean(prices))
-		}
-		if len(ratios) == 0 {
-			return 0
-		}
-		return (1 - geomean(ratios)) * 100
-	}
-
-	start, _ := time.ParseInLocation("2006-01", first, argentina)
-	report.Months = append(report.Months, Month{
-		Month: first, Average: 100, Raton: 100, Saving: saving(first), BasketItems: len(items),
-		Complete: true, WhyNot: []string{"mes base"},
-	})
-
-	enoughWeeks := options.Until.Sub(options.From).Hours()/24/7 >= float64(options.MinWeeks)
-
-	for date := start.AddDate(0, 1, 0); date.Before(options.Until); date = date.AddDate(0, 1, 0) {
-		month, previous := date.Format("2006-01"), date.AddDate(0, -1, 0).Format("2006-01")
-		var averages, ratons []float64
-
-		for _, item := range items {
-			quotes := map[string]quote{}
-			for _, p := range byItem[item] {
-				before, hadBefore := p.months[previous]
-				now, hasNow := p.months[month]
-				if !hadBefore || !hasNow {
-					continue
-				}
-				if relative := now / before; relative < options.LowRelative || relative > options.HighRelative {
-					report.Dropped = append(report.Dropped, Dropped{month, item, p.Source,
-						fmt.Sprintf("cambio fuera de rango: de %.2f a %.2f por unidad", before, now)})
-					continue
-				}
-				quotes[p.Source] = quote{p.Source, before, now}
-			}
-
-			if len(quotes) < options.MinStores {
-				report.Dropped = append(report.Dropped, Dropped{Month: month, Item: item,
-					Reason: fmt.Sprintf("solo %d cadenas con precio en los dos meses", len(quotes))})
-				continue
-			}
-
-			var relatives []float64
-			var stores []string
-			lowBefore, lowNow := math.Inf(1), math.Inf(1)
-			for source, q := range quotes {
-				stores = append(stores, source)
-				relatives = append(relatives, q.now/q.before)
-				lowBefore = math.Min(lowBefore, q.before)
-				lowNow = math.Min(lowNow, q.now)
-			}
-			sort.Strings(stores)
-			change := ItemChange{Month: month, Item: item, Stores: stores,
-				Average: geomean(relatives), Raton: lowNow / lowBefore}
-			report.Changes = append(report.Changes, change)
-			averages = append(averages, change.Average)
-			ratons = append(ratons, change.Raton)
-		}
-
-		// Without a single item there is nothing to chain, and a later month cannot skip the hole.
-		if len(averages) == 0 {
-			report.Dropped = append(report.Dropped, Dropped{Month: month, Reason: "sin datos: la serie se corta acá"})
-			break
-		}
-
-		last := report.Months[len(report.Months)-1]
-		average, raton := geomean(averages), geomean(ratons)
-		point := Month{
-			Month:         month,
-			Average:       last.Average * average,
-			AverageChange: (average - 1) * 100,
-			Raton:         last.Raton * raton,
-			RatonChange:   (raton - 1) * 100,
-			Saving:        saving(month),
-			Items:         len(averages),
-			BasketItems:   len(items),
-			Complete:      !date.AddDate(0, 1, 0).After(options.Until),
-		}
-		if previous == first && options.From.After(start) {
-			point.WhyNot = append(point.WhyNot, "el mes base no está completo")
-		}
-		if !point.Complete {
-			point.WhyNot = append(point.WhyNot, "el mes no terminó")
-		}
-		if float64(point.Items) < options.MinCoverage*float64(point.BasketItems) {
-			point.WhyNot = append(point.WhyNot, fmt.Sprintf("%d de %d productos, hace falta el %.0f%%",
-				point.Items, point.BasketItems, options.MinCoverage*100))
-		}
-		if !enoughWeeks {
-			point.WhyNot = append(point.WhyNot, fmt.Sprintf("menos de %d semanas de datos", options.MinWeeks))
-		}
-		point.Publishable = len(point.WhyNot) == 0
-		report.Months = append(report.Months, point)
-	}
-
-	return report, nil
+	return Month{Month: month.Format("2006-01"), Raton: ratonIndex(raton), Food: foodIndex(food)}
 }
 
-// OnlyFood keeps the entries of the food and beverage items.
-func OnlyFood(entries []Entry) []Entry {
-	var food []Entry
-	for _, entry := range entries {
-		if item, ok := itemByID(entry.Item); ok && item.Food {
-			food = append(food, entry)
+// foodItem finds the first item a product can be.
+func foodItem(plain string) (int, int, bool) {
+	for i, g := range basket.Food {
+		for j, item := range g.Items {
+			if item.matches(plain) {
+				return i, j, true
+			}
 		}
 	}
-	return food
+	return 0, 0, false
+}
+
+// drawn picks as many values as there are, with some of them repeated. Without a random source, they
+// are the ones there are.
+func drawn[T any](values []T, random *rand.Rand) []T {
+	if random == nil {
+		return values
+	}
+	picked := make([]T, len(values))
+	for i := range picked {
+		picked[i] = values[random.IntN(len(values))]
+	}
+	return picked
+}
+
+// measure works out the change and its margin: the one that 8 out of 10 draws stay in.
+func (index *Index) measure(change func(random *rand.Rand) float64) {
+	index.Change = change(nil)
+	random := rand.New(rand.NewPCG(2026, 10))
+	rounds := make([]float64, marginRounds)
+	for i := range rounds {
+		rounds[i] = change(random)
+	}
+	sort.Float64s(rounds)
+	index.Low, index.High = rounds[marginRounds/10], rounds[marginRounds*9/10]
+}
+
+// finish turns the weights into percents and puts first what moved the index the most.
+func (index *Index) finish() {
+	total := 0.0
+	for _, part := range index.Parts {
+		total += part.Weight
+	}
+	for i := range index.Parts {
+		index.Parts[i].Weight *= 100 / total
+	}
+	sort.SliceStable(index.Parts, func(i, j int) bool {
+		a, b := index.Parts[i], index.Parts[j]
+		return math.Abs(a.Change*a.Weight) > math.Abs(b.Change*b.Weight)
+	})
+}
+
+// ratonIndex weighs each product by how much it is searched. Every owner counts the same in it.
+func ratonIndex(all []changes) (index Index) {
+	type part struct{ change, weight float64 }
+	var parts []part
+	for i, c := range all {
+		var owners []float64
+		for _, stores := range c.byOwner() {
+			owners = append(owners, mean(slices.Concat(stores...)))
+		}
+		if len(owners) == 0 {
+			continue
+		}
+		p := part{mean(owners), basket.Raton[i].Weight}
+		parts = append(parts, p)
+		index.Parts = append(index.Parts, Part{basket.Raton[i].Name, percent(p.change), p.weight})
+		index.Products += c.count()
+	}
+	if len(parts) == 0 {
+		return Index{}
+	}
+
+	index.measure(func(random *rand.Rand) float64 {
+		sum, weights := 0.0, 0.0
+		for _, p := range drawn(parts, random) {
+			sum += p.change * p.weight
+			weights += p.weight
+		}
+		return percent(sum / weights)
+	})
+	index.finish()
+	return index
+}
+
+// pricedItem has the changes of an item by owner and store.
+type pricedItem struct {
+	owners [][][]float64
+	share  float64
+}
+
+func (it pricedItem) change(random *rand.Rand) float64 {
+	owners := make([]float64, len(it.owners))
+	for i, stores := range it.owners {
+		byStore := make([]float64, len(stores))
+		for j, values := range stores {
+			byStore[j] = mean(drawn(values, random))
+		}
+		owners[i] = mean(byStore)
+	}
+	return mean(owners)
+}
+
+type pricedGroup struct {
+	name   string
+	weight float64
+	items  []pricedItem
+}
+
+// foodIndex goes the way INDEC does: products, then items, then groups, each with its weight.
+func foodIndex(all [][]changes) (index Index) {
+	var groups []pricedGroup
+	for i, items := range all {
+		g := pricedGroup{name: basket.Food[i].Name, weight: basket.Food[i].Weight}
+		for j, c := range items {
+			owners := c.byOwner()
+			// One owner, or a couple of products, say little about the whole item.
+			if len(owners) < 2 || c.count() < 3 {
+				continue
+			}
+			g.items = append(g.items, pricedItem{owners, basket.Food[i].Items[j].Share})
+			index.Products += c.count()
+		}
+		if len(g.items) > 0 {
+			groups = append(groups, g)
+		}
+	}
+	if len(groups) == 0 {
+		return Index{}
+	}
+
+	change := func(g pricedGroup, random *rand.Rand) float64 {
+		var fixed, fixedShare float64
+		var rest []pricedItem
+		for _, it := range g.items {
+			if it.share > 0 && len(g.items) > 1 {
+				fixed += it.share * it.change(random)
+				fixedShare += it.share
+				continue
+			}
+			rest = append(rest, it)
+		}
+		var values []float64
+		for _, it := range drawn(rest, random) {
+			values = append(values, it.change(random))
+		}
+		return fixed + (1-fixedShare)*mean(values)
+	}
+	for _, g := range groups {
+		index.Parts = append(index.Parts, Part{g.name, percent(change(g, nil)), g.weight})
+	}
+
+	index.measure(func(random *rand.Rand) float64 {
+		sum, weights := 0.0, 0.0
+		for _, g := range groups {
+			sum += g.weight * percent(change(g, random))
+			weights += g.weight
+		}
+		return sum / weights
+	})
+	index.finish()
+	return index
 }

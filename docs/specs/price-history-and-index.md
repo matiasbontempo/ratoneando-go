@@ -265,91 +265,53 @@ when history is disabled. The web app fetches it only when the detail sheet open
 
 ## 5. Part B: Ratoneando Inflation Index
 
-### 5.1 Definition
+### 5.1 What is published
 
-A monthly chain-linked index with base 100, built from the **same SKUs** compared month to month.
-Two series are published:
+Two numbers a month, for Argentina only. Both compare the average of the month with the average of the month before.
 
-- **Average basket:** how prices moved across all stores.
-- **Ratón basket:** the cost of buying each item at the cheapest store each month.
-- Derived stat: the gap between the two ("comparing saves X%").
+- **Índice Ratón:** the 30 products people search the most in Ratoneando. Each one weighs its share of the searches from
+  October to December 2026. The weights are fixed, so the index never moves because people search something else.
+- **Our estimate of food:** food and drinks without alcohol, with the weights INDEC uses. It is an estimate of that
+  group only, not of the general inflation, and is never presented as official or as a prediction.
 
-It is named "Índice Ratoneando" and never presented as official.
+Both come with the margin where 8 out of 10 draws fall if the products had been others of the same kind.
 
-### 5.2 Basket
+Tried and left out: the lowest unit price of each product. A single offer moved the whole month (December went from
+-0.7% to +3.7% depending on how offers were treated).
 
-- About **40 staple items** **[Decision: the owner picks, or the assistant proposes from the owner's list of top search terms]**,
-  e.g. milk, oil, rice, pasta, sugar, yerba, flour, eggs.
-- Each item is a fixed specification: a product type and a pack size ("leche entera larga vida 1 L").
-- For each store, each item is **frozen to one SKU** chosen at the base date. **[Decision: how to
-  choose. Proposed: the first result for a fixed query in that store, reviewed by hand once.]**
-  Freezing prevents the sample from drifting with popularity.
-- A store may lack an item. An item counts only if at least **3 of the 6 supermarket chains** carry it. The index uses only the
-  chains the app currently shows to users (Carrefour, Disco, Jumbo, Vea, Día, MasOnline). Farmacity
-  and MercadoLibre are excluded: a pharmacy and a marketplace are not comparable shelves.
-- If a frozen SKU disappears for more than 14 days, replace it with the closest equivalent in that
-  store and record the replacement date. The replacement is linked into the series (its first
-  price is compared with the old SKU's last price only as a note, not as a price change).
+### 5.2 How it is worked out (`inflation/`)
 
-### 5.3 Measuring
+- **Stores:** Carrefour, Día, Más Online, and Disco, Jumbo and Vea, which count as one because they share the owner.
+- **Products:** `inflation/basket.json` says which names are each product, its sizes and its weight.
+- **Price of a day:** the last one seen. It is carried forward 14 days at most.
+- **Price of a month:** the geometric mean of its days. It needs 7 days with a known price, and the product has to have been
+  seen on 10 days of the last three months.
+- **Change:** always the same product of the same store in both months, so what is new or missing is never a change.
+  A change under -60% or over +150% is an error, and is left out.
+- **Índice Ratón:** the mean of the products of each owner, the mean of the owners, and the 30 products by their weight.
+- **Food:** products, stores, owners, items and groups, and then the groups by INDEC's weights (the December 2016 ones of
+  the national index, from the methodology, by region). An item needs two owners and three products. Canned vegetables are
+  20% of their group.
+- Prices before 2026-10-09 are ignored: Vea was recording Jumbo's until the day before.
 
-- **Price used:** unit price, so shrinkflation shows up as inflation. Items without a recognizable
-  unit fall back to pack price, which is the existing behavior of `unitPrice`. The basket should
-  include only items where the unit is reliable, and a validation step flags the rest.
-- **Item-store monthly price** `P(i,s,m)`: median of the daily unit prices of that SKU in month `m`.
-  Medians make the monthly value robust to a short promotion.
-- **Item price (average basket)** `P(i,m)`: geometric mean across the stores that carry item `i` in
-  both `m` and `m-1`.
-- **Item price (ratón basket)** `P*(i,m)`: minimum across stores of `P(i,s,m)`.
-- **Price relative** `r(i,m) = P(i,m) / P(i,m-1)`, over items present in both months.
-- **Index:** `I(m) = I(m-1) × geomean_i( r(i,m) )`, with `I(base) = 100`. Same formula with
-  `P*` for the ratón series. Equal weights.
-- **Outliers:** drop a relative outside **[Decision: 0.5 to 2.0]** from the month's calculation and
-  list it in the audit output.
+### 5.3 Every month
 
-### 5.4 Publication rules
+1. When a month is over, the API works it out by itself and writes it to its private logs (lines with `INFLATION`).
+2. From the second day, `GET /inflation` returns it, and the web shows it. If something looks wrong it is not shown, the
+   reason is in the logs, and the web stays with the month before. Something is wrong when there are prices for less than 27 of
+   the 30 products or 95% of the weight of food, a change over 8%, or a margin over 4 points.
+3. The reviewed month is added to the web (`src/data/inflation.json`), with INDEC's number when it comes out, around the
+   14th. From then on it never changes: a published estimate is not corrected afterwards.
 
-- Collect daily, compute and publish monthly.
-- Publish a month only if at least 80% of basket items have valid prices.
-- Do not publish before roughly 8 to 12 weeks of daily history exist.
-- Publish alongside: methodology page, the basket list, number of items used, and the INDEC
-  monthly food and beverages figure for comparison. A persistent large gap needs an explanation
-  before publishing. A gap by itself is not proof of an error.
-- The first public release should be reviewed by the owner against raw data.
+`INFLATION_PRICES=prices.tsv.gz go test ./inflation -run Published -v` checks the published months with a copy of the prices.
 
-### 5.5 Known limitations (stated in the methodology)
+### 5.4 Known limitations
 
-- Online shelf prices only: no card, wallet or in-store discounts.
-- Online prices may differ from branch prices, and by region. Region handling is not verified.
-- Equal weights are not a household spending pattern. Weighting by INDEC expenditure shares is a
-  possible later improvement.
-- Six chains are not the whole market.
-
-### 5.6 Implementation notes
-
-- **Items:** `inflation/items.go` holds the 40 proposed items, with the words and the pack size a
-  product needs to stand for each. 36 are food and drinks, the ones to compare with INDEC.
-- **Frozen products:** a JSON file (`item`, `source`, `id`, `from`, `to`) says which SKU stands for
-  which item over time. A file in git replaces the `basket` table planned before: it can be reviewed
-  line by line, keeps its own history, and needs no change to the production database.
-- **Choosing them:** `cmd/compute_index -propose` picks, per item and store, the matching product with
-  the most days of data, and lists up to three options to review by hand.
-- **The command** reads a downloaded copy of the database and never writes to it:
-
-  ```bash
-  go run ./cmd/compute_index -db history-backup.db -propose basket.json
-  go run ./cmd/compute_index -db history-backup.db -basket basket.json
-  ```
-
-  It prints the series, the change of every item, and everything left out with its reason.
-- **Rules the code adds:** readings before 2026-10-09 are ignored (Vea was recording Jumbo's prices
-  until the 8th); a price is carried forward 14 days at most; a product needs 7 days with a known price
-  to have a monthly price; both series compare only stores present in both months; months are cut in
-  Argentina's time.
-- **First publishable change:** December 2026 against November. October has no first week, so November
-  against October is computed but marked as not publishable.
-- **Shrinkflation is not measured yet:** `observation` does not store the pack size, only `sku` does, and
-  only the latest. A pack that shrinks under the same store ID looks like no change.
+- Online prices only: no card, wallet or in-store discounts, and no regions.
+- Six stores are not the whole market, and prices are only recorded when someone searches for the product.
+- November 2026 compares against an October that starts on the 9th.
+- A pack that shrinks under the same store ID looks like no change, because only the latest size is stored.
+- The total of food was close to INDEC's in November, but the groups were not: part of it is errors that cancel out.
 
 ---
 
@@ -359,7 +321,7 @@ It is named "Índice Ratoneando" and never presented as official.
 |---|---|---|
 | 1. Collection | Schema, recording on cache miss, change-only logic, flag, volume + scheduled backup | Observations accumulating for a week with no effect on latency or errors |
 | 2. Serve history | `history` fields in search, `/history` endpoint, real UI flag | Badges appear with real data; sheet chart loads lazily |
-| 3. Basket | Unit-price audit, choose items and SKUs, `basket` table, scheduled basket job, `cmd/compute_index`, audit report | First month of internal numbers reviewed by hand |
+| 3. Basket | Unit-price audit, choose the products and their weights, `inflation/` | First month of internal numbers reviewed by hand |
 | 4. Publish | Methodology page, public index and ratón series, INDEC comparison | Owner sign-off |
 
 **[Estimate]** Phase 1 a few days, phase 2 several days (including the

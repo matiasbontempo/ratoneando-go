@@ -1,0 +1,139 @@
+{
+  "raton": [
+    {"name": "Coca-Cola", "weight": 18.89, "match": "^(gaseosa )?.*coca.?cola", "exclude": "combo|pack|ron|fernet|\\bx ?\\d+ ?u", "unit": "LT", "min": 0.9, "max": 3.1},
+    {"name": "Leche", "weight": 9.99, "match": "^leche", "exclude": "polvo|chocolat|condensada|coco|almendra|soja|protein|corporal|infantil|limpia|bebe|nutrilon|nido|avena|frutilla|vainilla", "unit": "LT", "min": 0.9, "max": 1.1},
+    {"name": "Fernet", "weight": 7.72, "match": "^(aperitivo )?fernet", "exclude": "combo|coca|lata|\\bcon cola|pack", "unit": "LT", "min": 0.7, "max": 1.1},
+    {"name": "Aceite de girasol", "weight": 6.02, "match": "^aceite", "exclude": "oliva|aerosol|rocio|maiz|soja|mezcla|alto|spray|coco|canola|uva|sesamo|corporal|lino|chia|palta|atun|mani|limpi|bebe|esenc", "unit": "LT", "min": 0.85, "max": 5.1},
+    {"name": "Cerveza", "weight": 5.29, "match": "^cerveza", "exclude": "sin alcohol|0\\.0|0,0|combo|barril", "unit": "LT", "min": 0.3, "max": 1.1},
+    {"name": "Yerba", "weight": 4.7, "match": "^yerba", "exclude": "compuesta|saquito|cocido|lata", "unit": "KG", "min": 0.45, "max": 1.1},
+    {"name": "Jabón líquido para ropa", "weight": 3.71, "match": "^(jabon|detergente).*(liquido|ropa|diluir)|^jabon liquido", "exclude": "mano|tocador|corporal|ducha|barra|pan |intim|polvo|lavavaj|vajilla|antibac|glicerina|bebe|facial", "unit": "LT", "min": 0.4, "max": 5.1},
+    {"name": "Café molido", "weight": 2.98, "match": "^cafe.*(molido|tostado|torrado)", "exclude": "capsula|instant|soluble|cafetera|grano|descafe|saquito|filtro indiv", "unit": "KG", "min": 0.2, "max": 1.1},
+    {"name": "Arroz", "weight": 2.78, "match": "^arroz", "exclude": "galleta|leche|postre|saboriz|listo|primavera|risotto|integral|yamani|carnaroli|preparado|con |azafran|sushi|vapor", "unit": "KG", "min": 0.45, "max": 1.1},
+    {"name": "Harina", "weight": 2.74, "match": "^harina", "exclude": "maiz|almendra|garbanzo|arroz|coco|integral|avena|centeno|premezcla|leudante|algarr|pizza|mandioca|tacc", "unit": "KG", "min": 0.9, "max": 1.1},
+    {"name": "Atún en lata", "weight": 2.69, "match": "^(atun|lomo|lomito)s?.*atun|^atun", "exclude": "ensalada|gato|alimento|pate|ahumad|con ", "unit": "KG", "min": 0.1, "max": 0.5},
+    {"name": "Queso crema", "weight": 2.56, "match": "^queso.*(crema|untable)|^casancrem", "exclude": "rallad|cheddar|ciboulette|jamon|salame|oliva|hierba|light|azul", "unit": "KG", "min": 0.18, "max": 0.5},
+    {"name": "Papel higiénico", "weight": 2.5, "match": "^papel higienico", "exclude": "humedo", "unit": "MT", "min": 20, "max": 2000},
+    {"name": "Yogur", "weight": 2.43, "match": "^(yogur|yogurt)", "exclude": "griego|protein|cereal|almohad|coco|vegetal|con ", "unit": "KG", "min": 0.9, "max": 1.1},
+    {"name": "Fideos", "weight": 2.41, "match": "^(fideos?|spaghetti|tallarin)", "exclude": "instant|gluten|arroz|sin tacc|integral|huevo|sopa|celent|frescos|cabello.*pollo", "unit": "KG", "min": 0.45, "max": 1.1},
+    {"name": "Asado y vacío", "weight": 2.36, "match": "^(asado|vacio|tapa de asado)", "exclude": "cerdo|pollo|cordero|empanad|cocid", "unit": "KG", "min": 0.9, "max": 1.1},
+    {"name": "Azúcar", "weight": 2.33, "match": "^azucar", "exclude": "impalpable|mascabo|negra|rubia|light|organic|stevia|sobre", "unit": "KG", "min": 0.9, "max": 1.1},
+    {"name": "Hamburguesas", "weight": 2.03, "match": "^hamburguesas?", "exclude": "soja|vegan|veg|pan |lenteja|garbanzo|pollo|not|cerdo|quinoa|pescado", "unit": "KG", "min": 0.1, "max": 2},
+    {"name": "Manteca", "weight": 1.89, "match": "^manteca", "exclude": "cacao|mani|corporal|labial|light", "unit": "KG", "min": 0.09, "max": 0.55},
+    {"name": "Crema de leche", "weight": 1.77, "match": "^crema de leche|^crema (para batir|doble)", "exclude": "vegetal|polvo", "unit": "LT", "min": 0.18, "max": 1.1},
+    {"name": "Dulce de leche", "weight": 1.68, "match": "^dulce de leche", "exclude": "alfajor|helado|light|diet|salsa|vegan", "unit": "KG", "min": 0.2, "max": 1.1},
+    {"name": "Pollo", "weight": 1.67, "match": "^pollo|^(pata|pata.?muslo|suprema|pechuga|muslo)", "exclude": "ravioles|noquis|caldo|sopa|alimento|rebozad|nugget|spiedo|medallon|merluza|pavo|espinaca|queso|granja|apanad|fet|cocid|ahumad|cerdo|ternera|cocoa", "unit": "KG", "min": 0.9, "max": 1.1},
+    {"name": "Detergente", "weight": 1.57, "match": "^(detergente|lavavajilla)", "exclude": "ropa|polvo|maquina|tableta|capsula|lavavajillas auto", "unit": "LT", "min": 0.28, "max": 5.1},
+    {"name": "Queso cremoso", "weight": 1.29, "match": "^queso.*(cremoso|cuartirolo|por salut|port salut)", "exclude": "light|untable|vegan|tacc.*0|rebanad|feta", "unit": "KG", "min": 0.1, "max": 5},
+    {"name": "Mayonesa", "weight": 1.28, "match": "^mayonesa", "exclude": "light|vegan|oliva|ajo|sobre", "unit": "KG", "min": 0.2, "max": 1.1},
+    {"name": "Agua", "weight": 1.17, "match": "^agua (mineral|de mesa|sin gas|pet|baja|villa|eco|glaciar|bonafont|min)", "exclude": "con gas|sabor|gasific|tonica|limon|pomelo", "unit": "LT", "min": 1.4, "max": 8},
+    {"name": "Shampoo", "weight": 0.99, "match": "^shampoo", "exclude": "perro|gato|seco|piojo|bebe|auto|alfombra|mascota|acondic", "unit": "LT", "min": 0.18, "max": 1.1},
+    {"name": "Pan lactal", "weight": 0.86, "match": "^pan (lactal|blanco|de mesa|de molde|artesano|mesa)", "exclude": "rallado|dulce|integral|salvado|hamb|pancho|semilla|tacc|gluten", "unit": "KG", "min": 0.28, "max": 0.75},
+    {"name": "Papa", "weight": 0.86, "match": "^papa ", "exclude": "frit|pure|congelad|noisette|mc|mccain|cocid|lay", "unit": "KG", "min": 0.9, "max": 1.1},
+    {"name": "Huevos", "weight": 0.85, "match": "^huevos?", "exclude": "pascua|chocolate|codorniz|kinder|liquido", "unit": "UN", "min": 6, "max": 31}
+  ],
+  "food": [
+    {"name": "Pan, harinas y pastas", "weight": 4.755, "items": [
+      {"name": "pan", "match": "^pan (lactal|blanco|de mesa|de molde|artesano|negro|mesa|integral|salvado|multicereal)|^pan .*(lactal|molde)", "exclude": "rallado|dulce"},
+      {"name": "harina", "match": "^harina (de trigo|0000|000|leudante|integral|ultra|pureza|caserita|morixe|canuelas|blancaflor)", "exclude": "maiz|almendra|garbanzo|arroz|coco"},
+      {"name": "arroz", "match": "^arroz", "exclude": "galleta|leche|postre"},
+      {"name": "fideos", "match": "^fideos|^spaghetti|^tallarin", "exclude": "instant"},
+      {"name": "galletitas agua", "match": "^(galletitas|galletas|crackers).*(agua|cracker|criollitas|traviata|express)"},
+      {"name": "galletitas dulces", "match": "^(galletitas|galletas|pepas|vainillas)", "exclude": "agua|cracker|criollitas|traviata|express|arroz|salad"},
+      {"name": "pan rallado", "match": "^(pan rallado|rebozador)"},
+      {"name": "polenta", "match": "^polenta"},
+      {"name": "tapas", "match": "^tapas? (para|de|empanada|tarta)", "exclude": "asado|nalga|cuadril"},
+      {"name": "pastas frescas", "match": "^(ravioles|noquis|sorrentinos|capelet|tortelet)"},
+      {"name": "cereales", "match": "^(avena|cereal|granola)"}
+    ]},
+    {"name": "Carnes y fiambres", "weight": 8.928, "items": [
+      {"name": "vacuna", "match": "^(asado|vacio|nalga|cuadril|paleta (de )?(nov|vac|x|por)|bola de lomo|roast|rosbif|peceto|matambre|cuadrada|osobuco|lomo|bife|tapa de (asado|nalga|cuadril)|colita|entrana|tortuguita|falda|palomita|aguja|milanesas? de (nalga|cuadrada|bola|carne|peceto|ternera))", "exclude": "cerdo|pollo|atun|soja|salsa|fiambre|cocido|ahumado|empanad|alimento"},
+      {"name": "picada", "match": "^carne picada|^picada (comun|especial|de)|^carne.*picada", "exclude": "cerdo|pollo|lata"},
+      {"name": "pollo", "match": "^(pollo|pata.? ?(y|con)? ?muslo|suprema|pechuga|alitas|alas|muslo)", "exclude": "ravioles|noquis|caldo|sopa|alimento|rebozad|nugget|spiedo|medallon|merluza|pavo|espinaca|queso|granja del sol|apanad|fet\\b"},
+      {"name": "cerdo", "match": "^(bondiola|pechito|carre|costilla|solomillo)|^.*de cerdo", "exclude": "fiambre|ahumad|feteado|curad|grasa|snack"},
+      {"name": "fiambres", "match": "^(jamon|salame|salamin|mortadela|paleta cocida|salchichon|lomito|panceta|fiambre)", "exclude": "atun|untable|pate"},
+      {"name": "embutidos", "match": "^(salchichas?|chorizo|morcilla)", "exclude": "soja|vegan"},
+      {"name": "hamburguesas", "match": "^(hamburguesas?|paty|medallon(es)? de carne)", "exclude": "soja|vegan|veg|pan |lenteja|garbanzo|pollo|notburger"}
+    ]},
+    {"name": "Pescados", "weight": 0.466, "items": [
+      {"name": "atun lata", "match": "^(atun|lomos? de atun|lomitos? de atun)"},
+      {"name": "otros lata", "match": "^(caballa|sardinas?|jurel)"},
+      {"name": "pescado", "match": "^(filet|merluza|salmon|rabas|langostino|camaron)", "exclude": "pollo"}
+    ]},
+    {"name": "Lácteos y huevos", "weight": 3.611, "items": [
+      {"name": "leche", "match": "^leche", "exclude": "polvo|chocolat|condensada|coco|almendra|soja|protein|corporal|infantil|limpia|bebe|nutrilon|nido|limpiadora"},
+      {"name": "leche polvo", "match": "^leche.*polvo", "exclude": "infantil|bebe"},
+      {"name": "yogur", "match": "^(yogur|yogurt|yogurisimo)"},
+      {"name": "queso blando", "match": "^queso.*(cremoso|cuartirolo|por salut|port salut|mozzarella|muzzarella)"},
+      {"name": "queso untable", "match": "^queso.*(crema|untable|blanco)|^casancrem", "exclude": "rallad"},
+      {"name": "queso duro", "match": "^queso.*(rallado|reggianito|sardo|provolone|parmesano)"},
+      {"name": "queso semiduro", "match": "^queso.*(barra|tybo|pategras|gouda|fontina|holanda|danbo|fynbo)"},
+      {"name": "huevos", "match": "^huevos?", "exclude": "pascua|chocolate|codorniz|kinder"},
+      {"name": "dulce de leche", "match": "^dulce de leche"},
+      {"name": "crema", "match": "^crema de leche|^crema (para batir|doble)"},
+      {"name": "postres", "match": "^(postre|flan|ricota).*(danette|serenisima|sancor|ser|shimy|ricota|serenito|casera|magra)", "exclude": "polvo|mantecol|helado|mani|royal|exquisita|godet|sobre"}
+    ]},
+    {"name": "Aceites y manteca", "weight": 0.654, "items": [
+      {"name": "girasol", "match": "^aceite.*girasol", "exclude": "oliva|aerosol|atun"},
+      {"name": "oliva", "match": "^aceite.*oliva", "exclude": "girasol|aerosol"},
+      {"name": "otros aceites", "match": "^aceite.*(maiz|mezcla|soja)", "exclude": "oliva"},
+      {"name": "manteca", "match": "^manteca", "exclude": "cacao|mani|corporal|labial"},
+      {"name": "margarina", "match": "^margarina|^grasa"}
+    ]},
+    {"name": "Frutas", "weight": 1.349, "items": [
+      {"name": "banana", "match": "^banana", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"},
+      {"name": "manzana", "match": "^manzana", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"},
+      {"name": "naranja", "match": "^naranja", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"},
+      {"name": "limon", "match": "^limon", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"},
+      {"name": "pera", "match": "^pera ", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"},
+      {"name": "mandarina", "match": "^mandarina", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"},
+      {"name": "palta", "match": "^palta", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"},
+      {"name": "uva", "match": "^uvas? ", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"},
+      {"name": "durazno", "match": "^(durazno|pelon|nectarina|ciruela)", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"},
+      {"name": "frutilla", "match": "^(frutilla|cereza|arandano)", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"},
+      {"name": "otras", "match": "^(anana|kiwi|melon|sandia|mango|pomelo)", "exclude": "jugo|deshidrat|chips|almibar|yogur|lata|pulpa|congelad|polvo|agua|pelad|barra|pasa|fizz|rodaja|trozos|cubos|cuisine|green life|lucchetti|granja del sol|gr\\b|grs\\b|ml\\b|cc\\b"}
+    ]},
+    {"name": "Verduras", "weight": 2.666, "items": [
+      {"name": "papa", "match": "^(papa|mini papa) ", "exclude": "pure|salsa|lata|congelad|polvo|frit|noisette|bastones|extracto|triturad|deshidrat|snack|seco|conserva|encurtid|vinagre|aros|sopa|arcor|cubo|ketchup|lucchetti|granja del sol|green life|mc ?cain|caracas|morixe|bahia|molisana|campagnola|cuisine|tacc|cocid|rodaja|cubete|picad|gherkin|entero|pelati|buy and eat|noel|sweet|karinat|frizata|mccain|granulad|pasta|escabeche|crema|pelado|tetra"},
+      {"name": "cebolla", "match": "^cebolla", "exclude": "pure|salsa|lata|congelad|polvo|frit|noisette|bastones|extracto|triturad|deshidrat|snack|seco|conserva|encurtid|vinagre|aros|sopa|arcor|cubo|ketchup|lucchetti|granja del sol|green life|mc ?cain|caracas|morixe|bahia|molisana|campagnola|cuisine|tacc|cocid|rodaja|cubete|picad|gherkin|entero|pelati|buy and eat|noel|sweet|karinat|frizata|mccain|granulad|pasta|escabeche|crema|pelado|tetra"},
+      {"name": "tomate", "match": "^tomates?", "exclude": "pure|salsa|lata|congelad|polvo|frit|noisette|bastones|extracto|triturad|deshidrat|snack|seco|conserva|encurtid|vinagre|aros|sopa|arcor|cubo|ketchup|lucchetti|granja del sol|green life|mc ?cain|caracas|morixe|bahia|molisana|campagnola|cuisine|tacc|cocid|rodaja|cubete|picad|gherkin|entero|pelati|buy and eat|noel|sweet|karinat|frizata|mccain|granulad|pasta|escabeche|crema|pelado|tetra"},
+      {"name": "lechuga", "match": "^lechuga", "exclude": "pure|salsa|lata|congelad|polvo|frit|noisette|bastones|extracto|triturad|deshidrat|snack|seco|conserva|encurtid|vinagre|aros|sopa|arcor|cubo|ketchup|lucchetti|granja del sol|green life|mc ?cain|caracas|morixe|bahia|molisana|campagnola|cuisine|tacc|cocid|rodaja|cubete|picad|gherkin|entero|pelati|buy and eat|noel|sweet|karinat|frizata|mccain|granulad|pasta|escabeche|crema|pelado|tetra"},
+      {"name": "zanahoria", "match": "^zanahoria", "exclude": "pure|salsa|lata|congelad|polvo|frit|noisette|bastones|extracto|triturad|deshidrat|snack|seco|conserva|encurtid|vinagre|aros|sopa|arcor|cubo|ketchup|lucchetti|granja del sol|green life|mc ?cain|caracas|morixe|bahia|molisana|campagnola|cuisine|tacc|cocid|rodaja|cubete|picad|gherkin|entero|pelati|buy and eat|noel|sweet|karinat|frizata|mccain|granulad|pasta|escabeche|crema|pelado|tetra"},
+      {"name": "zapallo", "match": "^(zapallo|anco|calabaza)", "exclude": "pure|salsa|lata|congelad|polvo|frit|noisette|bastones|extracto|triturad|deshidrat|snack|seco|conserva|encurtid|vinagre|aros|sopa|arcor|cubo|ketchup|lucchetti|granja del sol|green life|mc ?cain|caracas|morixe|bahia|molisana|campagnola|cuisine|tacc|cocid|rodaja|cubete|picad|gherkin|entero|pelati|buy and eat|noel|sweet|karinat|frizata|mccain|granulad|pasta|escabeche|crema|pelado|tetra"},
+      {"name": "batata", "match": "^batata", "exclude": "pure|salsa|lata|congelad|polvo|frit|noisette|bastones|extracto|triturad|deshidrat|snack|seco|conserva|encurtid|vinagre|aros|sopa|arcor|cubo|ketchup|lucchetti|granja del sol|green life|mc ?cain|caracas|morixe|bahia|molisana|campagnola|cuisine|tacc|cocid|rodaja|cubete|picad|gherkin|entero|pelati|buy and eat|noel|sweet|karinat|frizata|mccain|granulad|pasta|escabeche|crema|pelado|tetra"},
+      {"name": "morron", "match": "^(morron|pimiento|aji )", "exclude": "pure|salsa|lata|congelad|polvo|frit|noisette|bastones|extracto|triturad|deshidrat|snack|seco|conserva|encurtid|vinagre|aros|sopa|arcor|cubo|ketchup|lucchetti|granja del sol|green life|mc ?cain|caracas|morixe|bahia|molisana|campagnola|cuisine|tacc|cocid|rodaja|cubete|picad|gherkin|entero|pelati|buy and eat|noel|sweet|karinat|frizata|mccain|granulad|pasta|escabeche|crema|pelado|tetra"},
+      {"name": "hojas", "match": "^(acelga|espinaca|rucula|repollo|radicheta|verdeo|puerro|apio)", "exclude": "pure|salsa|lata|congelad|polvo|frit|noisette|bastones|extracto|triturad|deshidrat|snack|seco|conserva|encurtid|vinagre|aros|sopa|arcor|cubo|ketchup|lucchetti|granja del sol|green life|mc ?cain|caracas|morixe|bahia|molisana|campagnola|cuisine|tacc|cocid|rodaja|cubete|picad|gherkin|entero|pelati|buy and eat|noel|sweet|karinat|frizata|mccain|granulad|pasta|escabeche|crema|pelado|tetra"},
+      {"name": "otras frescas", "match": "^(berenjena|zapallito|zuccini|pepino|ajo |choclo x|choclo por|brocoli|coliflor|remolacha|chaucha)", "exclude": "pure|salsa|lata|congelad|polvo|frit|noisette|bastones|extracto|triturad|deshidrat|snack|seco|conserva|encurtid|vinagre|aros|sopa|arcor|cubo|ketchup|lucchetti|granja del sol|green life|mc ?cain|caracas|morixe|bahia|molisana|campagnola|cuisine|tacc|cocid|rodaja|cubete|picad|gherkin|entero|pelati|buy and eat|noel|sweet|karinat|frizata|mccain|granulad|pasta|escabeche|crema|pelado|tetra"},
+      {"name": "conservas", "match": "^(pure de tomate|tomates? (perita|triturado|entero|cubete)|salsa|arvejas|choclo.*(lata|grano|cremoso)|garbanzos|lentejas|porotos|extracto)", "exclude": "congelad|soja|barbacoa|bechamel|golf|cesar", "share": 0.2}
+    ]},
+    {"name": "Azúcar y dulces", "weight": 1.102, "items": [
+      {"name": "azucar", "match": "^azucar", "exclude": "impalpable"},
+      {"name": "mermelada", "match": "^(mermelada|dulce de (membrillo|batata)|miel)"},
+      {"name": "chocolate", "match": "^(chocolate|bombon|tableta|bocadito|huevo kinder)", "exclude": "polvo"},
+      {"name": "alfajores", "match": "^alfajor"},
+      {"name": "golosinas", "match": "^(caramelos|gomitas|chicles|turron|mantecol|chupet|pastillas|postre de mani)", "exclude": "limpi|mosquit"},
+      {"name": "helado", "match": "^helado"}
+    ]},
+    {"name": "Condimentos y otros", "weight": 0.338, "items": [
+      {"name": "sal", "match": "^sal ", "exclude": "ducha"},
+      {"name": "aderezos", "match": "^(mayonesa|ketchup|mostaza|salsa golf|vinagre|aceto)", "exclude": "limpi"},
+      {"name": "caldos", "match": "^(caldo|sopa)"},
+      {"name": "polvos postre", "match": "^(flan|gelatina|postre|bizcochuelo|polvo).*(polvo|sobre|gr|g)\\b"},
+      {"name": "especias", "match": "^(oregano|pimenton|pimienta|condimento|aji molido|provenzal)"}
+    ]},
+    {"name": "Café, té y yerba", "weight": 0.736, "items": [
+      {"name": "cafe", "match": "^cafe|^nescafe", "exclude": "cafetera|licor|maquina|con leche"},
+      {"name": "te", "match": "^te ", "exclude": "toalla"},
+      {"name": "yerba", "match": "^yerba"},
+      {"name": "mate cocido", "match": "^mate cocido"},
+      {"name": "cacao", "match": "^(cacao|nesquik|chocolatada|chocolate en polvo)", "exclude": "manteca"}
+    ]},
+    {"name": "Bebidas sin alcohol", "weight": 2.393, "items": [
+      {"name": "gaseosa", "match": "^(gaseosa|coca|pepsi|sprite|manaos|fanta)", "exclude": "energiz"},
+      {"name": "agua", "match": "^agua (mineral|de mesa|sin gas|con gas|pet|baja|villa|eco|glaciar|bonafont|min)"},
+      {"name": "saborizada", "match": "^(agua saborizada|saborizada|amargo|aquarius|levite)", "exclude": "vodka|gin"},
+      {"name": "jugo", "match": "^(jugo|nectar)"},
+      {"name": "soda", "match": "^(soda|agua tonica|tonica)", "exclude": "caustica"},
+      {"name": "isotonica", "match": "^bebida.*(isoton|deport|gatorade|powerade)|^gatorade|^powerade"}
+    ]}
+  ]
+}

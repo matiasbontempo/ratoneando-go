@@ -27,7 +27,7 @@ type Recorder struct {
 	mu     sync.RWMutex // guards closed, so nothing is sent on a closed queue
 	closed bool
 
-	working sync.WaitGroup // the writer and the backups
+	working sync.WaitGroup // the writer, the backups and the inflation
 	backups context.Context
 	stop    context.CancelFunc
 }
@@ -49,8 +49,9 @@ func Init() {
 	purgeConfiguredSources(store)
 
 	start(store)
-	recorder.working.Add(1)
+	recorder.working.Add(2)
 	go recorder.runBackups()
+	go recorder.runInflation(config.HISTORY_DB_PATH)
 
 	logger.Log("Price history enabled: " + config.HISTORY_DB_PATH)
 }
