@@ -5,6 +5,8 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+
+	"ratoneando/config"
 )
 
 func CORS(router *gin.Engine) {
@@ -12,7 +14,7 @@ func CORS(router *gin.Engine) {
 		AllowOrigins: []string{"*"},
 	}
 	if os.Getenv("NODE_ENV") == "production" {
-		corsConfig.AllowOrigins = []string{os.Getenv("WEB_URL")}
+		corsConfig.AllowOrigins = config.WebUrls()
 	}
 	router.Use(cors.New(corsConfig))
 }

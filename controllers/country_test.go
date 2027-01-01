@@ -1,0 +1,122 @@
+package controllers
+
+import (
+	"encoding/json"
+	"io"
+	"maps"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
+	"github.com/rs/zerolog"
+
+	"ratoneando/config"
+	"ratoneando/products"
+	"ratoneando/utils/cache"
+	"ratoneando/utils/httpclient"
+	"ratoneando/utils/logger"
+)
+
+func ask(t *testing.T, target, referer string) *httptest.ResponseRecorder {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.GET("/", NormalizedScraper)
+	request := httptest.NewRequest(http.MethodGet, target, nil)
+	request.Header.Set("Referer", referer)
+	answer := httptest.NewRecorder()
+	router.ServeHTTP(answer, request)
+	return answer
+}
+
+func TestUnknownCountryAndPostalCodeAbroad(t *testing.T) {
+	// No cache and no stores: these have to be answered before reaching them.
+	cache.Client = redis.NewClient(&redis.Options{Addr: "127.0.0.1:1"})
+	for _, target := range []string{"/?q=arroz&country=xx", "/?q=arroz&country=CO", "/?q=arroz&country=co&cp=5000"} {
+		if answer := ask(t, target, ""); answer.Code != http.StatusBadRequest {
+			t.Errorf("%s: expected 400, got %d", target, answer.Code)
+		}
+	}
+}
+
+func TestSeveralWebAddresses(t *testing.T) {
+	env, url := config.ENV, config.WEB_URL
+	defer func() { config.ENV, config.WEB_URL = env, url }()
+	config.ENV = "release"
+
+	for _, tc := range []struct {
+		webUrl, referer string
+		allowed         bool
+	}{
+		{"https://ratoneando.ar", "https://ratoneando.ar/", true},
+		{"https://ratoneando.ar", "https://ratoneando.org/co", false},
+		{"https://ratoneando.ar", "", false},
+		{"https://ratoneando.ar, https://ratoneando.org", "https://ratoneando.ar/?q=yerba", true},
+		{"https://ratoneando.ar, https://ratoneando.org", "https://ratoneando.org/co", true},
+		{"https://ratoneando.ar, https://ratoneando.org", "https://example.com/", false},
+		{"https://ratoneando.ar,", "https://example.com/", false},
+	} {
+		config.WEB_URL = tc.webUrl
+		if got := isAllowedReferer(tc.referer); got != tc.allowed {
+			t.Errorf("%q with %q: expected %v, got %v", tc.referer, tc.webUrl, tc.allowed, got)
+		}
+	}
+}
+
+// The same search in both countries. Each one asks only its stores, and the sources are never the same: they are what
+// keeps the two histories apart.
+func TestCountriesDoNotMix(t *testing.T) {
+	previousLogger, previousTransport, previousCache, env := logger.Logger, httpclient.Client.Transport, cache.Client, config.ENV
+	logger.Logger = zerolog.New(io.Discard)
+	cache.Client = redis.NewClient(&redis.Options{Addr: "127.0.0.1:1"})
+	config.ENV = "debug"
+	t.Cleanup(func() {
+		logger.Logger, httpclient.Client.Transport, cache.Client, config.ENV = previousLogger, previousTransport, previousCache, env
+	})
+
+	var mu sync.Mutex
+	hosts := map[string]bool{}
+	httpclient.Client.Transport = transport(func(r *http.Request) string {
+		mu.Lock()
+		hosts[r.URL.Host] = true
+		mu.Unlock()
+		price := "1000"
+		if !strings.HasSuffix(r.URL.Host, ".ar") {
+			price = "19490"
+		}
+		return `{"data":{"productSearch":{"products":[{"productId":"7","productName":"Arroz 1 kg","linkText":"a",
+			"items":[{"images":[{"imageUrl":"i"}],"sellers":[{"sellerDefault":true,"commertialOffer":{"Price":` + price + `,"AvailableQuantity":1}}]}]}]}}}`
+	})
+
+	for _, tc := range []struct{ target, hosts, sources string }{
+		{"/?q=arroz",
+			"diaonline.supermercadosdia.com.ar www.carrefour.com.ar www.disco.com.ar www.jumbo.com.ar www.masonline.com.ar www.vea.com.ar",
+			"carrefour diaonline disco jumbo masonline vea"},
+		{"/?q=arroz&country=co",
+			"www.carulla.com www.exito.com www.jumbocolombia.com www.olimpica.com",
+			"co-carulla co-exito co-jumbo co-olimpica"},
+	} {
+		hosts = map[string]bool{}
+		answer := ask(t, tc.target, "")
+		var body struct{ Products []products.Schema }
+		if err := json.Unmarshal(answer.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(slices.Sorted(maps.Keys(hosts)), " "); got != tc.hosts {
+			t.Errorf("%s asked %s", tc.target, got)
+		}
+		var sources []string
+		for _, product := range body.Products {
+			sources = append(sources, product.Source)
+		}
+		slices.Sort(sources)
+		if got := strings.Join(sources, " "); got != tc.sources {
+			t.Errorf("%s answered with %s", tc.target, got)
+		}
+	}
+}

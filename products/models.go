@@ -49,6 +49,9 @@ type ExtendedSchema struct {
 	UnitPrice   float64 `json:"unitPrice,omitempty"`
 	UnitFactor  float64 `json:"unitFactor,omitempty"`
 
+	// SizeText is read instead of the name to find the size, for stores that write it in another way.
+	SizeText string `json:"-"`
+
 	Category string   `json:"category,omitempty"`
 	Barcodes []string `json:"barcodes,omitempty"`
 }

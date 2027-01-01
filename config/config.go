@@ -4,6 +4,7 @@ import (
 	"os"
 	"ratoneando/utils/logger"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -25,6 +26,17 @@ var (
 	HISTORY_MIN_POINTS        = 5
 	HISTORY_MIN_SPAN_DAYS     = 14
 )
+
+// WebUrls are the addresses the web app is served from: WEB_URL can hold several, separated by commas.
+func WebUrls() []string {
+	var urls []string
+	for _, url := range strings.Split(WEB_URL, ",") {
+		if url = strings.TrimSpace(url); url != "" {
+			urls = append(urls, url)
+		}
+	}
+	return urls
+}
 
 func getEnv(key, defaultValue string) string {
 	value, exists := os.LookupEnv(key)

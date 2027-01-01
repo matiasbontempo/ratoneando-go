@@ -48,15 +48,27 @@ func NormalizedScraper(c *gin.Context) {
 		return
 	}
 
+	// Without a country it is Argentina
+	country, ok := scrapers.CountryFor(c.Query("country"))
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Unknown country."})
+		return
+	}
+
 	// With a postal code the prices are the ones of that place. They have their own path, so they
 	// never mix with the general cache or with the price history.
 	if postalCode := c.Query("cp"); postalCode != "" {
+		if !country.PostalCodes {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Postal codes are not available in this country."})
+			return
+		}
 		regionalSearch(c, query, postalCode)
 		return
 	}
 
 	// Cache
-	cacheResponse, _ := cache.Get(query)
+	cacheKey := country.CacheKey(query)
+	cacheResponse, _ := cache.Get(cacheKey)
 	if cacheResponse != "" {
 		response := gin.H{}
 		json.Unmarshal([]byte(cacheResponse), &response)
@@ -76,28 +88,16 @@ func NormalizedScraper(c *gin.Context) {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 
-	scrappers := []func(string) ([]products.Schema, error){
-		scrapers.Carrefour,
-		// scrapers.Coto,
-		scrapers.DiaOnline,
-		scrapers.Disco,
-		// scrapers.Farmacity, // disabled: a pharmacy, not part of the supermarket comparison
-		scrapers.Jumbo,
-		scrapers.MasOnline,
-		// scrapers.MercadoLibre, // disabled: a marketplace, prices are not comparable
-		scrapers.Vea,
-	}
-
 	type result struct {
 		Products []products.Schema
 		Error    error
 	}
 
-	results := make([]result, len(scrappers))
+	results := make([]result, len(country.Stores))
 
-	for i, scrapper := range scrappers {
+	for i, store := range country.Stores {
 		wg.Add(1)
-		go func(i int, scrapper func(string) ([]products.Schema, error)) {
+		go func(i int, store scrapers.Store) {
 			defer wg.Done()
 			defer func() {
 				if r := recover(); r != nil {
@@ -105,7 +105,7 @@ func NormalizedScraper(c *gin.Context) {
 				}
 			}()
 
-			products, err := scrapper(query)
+			products, err := store.Search(query)
 			if err != nil {
 				log.Printf("Error executing scraper: %v", err)
 			}
@@ -113,7 +113,7 @@ func NormalizedScraper(c *gin.Context) {
 			mu.Lock()
 			results[i] = result{Products: products, Error: err}
 			mu.Unlock()
-		}(i, scrapper)
+		}(i, store)
 	}
 
 	wg.Wait()
@@ -142,7 +142,7 @@ func NormalizedScraper(c *gin.Context) {
 	// Cache the response
 	stringifiedResponse, _ := json.Marshal(response)
 
-	cache.Set(query, string(stringifiedResponse), cacheExpiration(failedScrappers))
+	cache.Set(cacheKey, string(stringifiedResponse), cacheExpiration(failedScrappers))
 
 	// Return the products
 	c.JSON(http.StatusOK, response)

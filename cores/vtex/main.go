@@ -18,7 +18,7 @@ func Core(props CoreProps) ([]products.Schema, error) {
 	return api.Core(api.CoreProps[Response, Product]{
 		Query:           props.Query,
 		BaseUrl:         props.BaseUrl,
-		SearchPattern:   func(query string) string { return searchUrl(query, props.Region) },
+		SearchPattern:   func(query string) string { return searchUrl(query, props.Region, props.Locale) },
 		FallbackPattern: fallback,
 		Source:          props.Source,
 		Normalizer:      func(response Response) []Product { return response.Products },
@@ -39,7 +39,7 @@ func Core(props CoreProps) ([]products.Schema, error) {
 				barcodes = append(barcodes, item.Ean)
 			}
 
-			return products.ExtendedSchema{
+			found := products.ExtendedSchema{
 				ID:          product.ProductId,
 				Name:        product.ProductName,
 				Link:        fmt.Sprintf("%s/%s/p", props.BaseUrl, product.LinkText),
@@ -52,6 +52,10 @@ func Core(props CoreProps) ([]products.Schema, error) {
 				Category:    category,
 				Barcodes:    barcodes,
 			}
+			if props.Adapt != nil {
+				props.Adapt(&found)
+			}
+			return found
 		},
 	})
 }
