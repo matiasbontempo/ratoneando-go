@@ -38,7 +38,7 @@ func listUrl(barcodes []string, region string) string {
 	}
 	text.WriteString("}fragment found on ProductSearch{" + productFields + "}")
 
-	return graphqlUrl(text.String(), variables)
+	return graphqlUrl(text.String(), variables, "")
 }
 
 // List finds products by barcode. The ones the store does not have, or has no stock of, are not in the answer. It

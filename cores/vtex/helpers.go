@@ -48,10 +48,10 @@ func searchUrl(escapedQuery, region, locale string) string {
 		text = regionalSearchQuery
 		variables["facets"] = []map[string]string{{"key": "region-id", "value": region}}
 	}
-	return graphqlUrl(text, variables)
+	return graphqlUrl(text, variables, locale)
 }
 
-func graphqlUrl(text string, variables map[string]any) string {
+func graphqlUrl(text string, variables map[string]any, locale string) string {
 	encoded, _ := json.Marshal(variables)
 
 	if locale == "" {
