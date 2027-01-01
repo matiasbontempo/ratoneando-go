@@ -134,7 +134,7 @@ func TestCountries(t *testing.T) {
 	if got := strings.Join(sources, " "); got != "carrefour diaonline disco jumbo masonline vea" {
 		t.Errorf("the stores of Argentina changed: %s", got)
 	}
-	if key := byDefault.CacheKey("arroz"); key != "arroz" {
+	if key := byDefault.CacheKey("arroz"); key != "V2:arroz" {
 		t.Errorf("the cache of Argentina changed: %s", key)
 	}
 

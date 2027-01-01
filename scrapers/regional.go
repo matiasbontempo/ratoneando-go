@@ -59,10 +59,9 @@ type shelved struct {
 	Barcodes []string
 }
 
-// shelfKey cannot clash with a general search, which is cached under the bare query: those never
-// have uppercase letters.
+// shelfKey cannot clash with a general search, which starts with the version.
 func shelfKey(source string, region vtex.Region, query string) string {
-	return "REGION:" + source + ":" + region.Id + ":" + query
+	return "REGION:" + cacheVersion + source + ":" + region.Id + ":" + query
 }
 
 func cachedShelf(key string) (shelf, bool) {

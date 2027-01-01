@@ -52,11 +52,14 @@ func CountryFor(code string) (Country, bool) {
 	return country, ok
 }
 
-// CacheKey is where the answer to a search is kept. Argentina keeps the bare query. The others start with their
-// code in uppercase, which a query never has.
+// cacheVersion goes up when the saved answers change shape, so the ones saved before a deploy are not read again
+// and expire on their own. 2 added the barcode of each product.
+const cacheVersion = "V2:"
+
+// CacheKey is where the answer to a search is kept. The uppercase start is something a query never has.
 func (c Country) CacheKey(query string) string {
 	if c.Code == defaultCountry {
-		return query
+		return cacheVersion + query
 	}
 	return "COUNTRY:" + c.Code + ":" + query
 }
