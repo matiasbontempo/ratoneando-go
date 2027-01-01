@@ -17,24 +17,31 @@ var colombia = Country{
 	Stores: []Store{
 		// Before adding one, read its terms and its robots.txt. These are out, and it is for them to decide:
 		// Éxito and D1 ask to verify that it is a person, and Ara rejects the request.
-		colombian("co-carulla", "https://www.carulla.com"),
-		colombian("co-jumbo", "https://www.jumbocolombia.com"),
-		// From Cartagena: without a zone it gives the prices of its store in Prado.
-		colombian("co-megatiendas", "https://www.megatiendas.co"),
+		colombian("co-carulla", "https://www.carulla.com", ""),
+		colombian("co-jumbo", "https://www.jumbocolombia.com", ""),
+		// From Cartagena. Its page opens with the prices of its branch in Prado, and without naming it some are others.
+		colombian("co-megatiendas", "https://www.megatiendas.co", "megatiendaswl101"),
 	},
 	Optional: []Store{
 		// Their terms don't allow programs that read their prices, so they are for when they say yes.
-		colombian("co-olimpica", "https://www.olimpica.com"),
-		colombian("co-mercacentro", "https://www.mercacentro.com"), // Only in Ibagué
+		colombian("co-olimpica", "https://www.olimpica.com", ""),
+		colombian("co-mercacentro", "https://www.mercacentro.com", ""), // Only in Ibagué
 	},
 }
 
-func colombian(source, baseUrl string) Store {
+// colombian is a store with the prices its page shows to who has not said where they are. Branch is the one those prices
+// are from, when the page picks one.
+func colombian(source, baseUrl, branch string) Store {
+	region := ""
+	if branch != "" {
+		region = vtex.RegionOf("", branch).Id
+	}
 	return Store{Source: source, Search: func(query string) ([]products.Schema, error) {
 		return vtex.Core(vtex.CoreProps{
 			Query:   query,
 			BaseUrl: baseUrl,
 			Source:  source,
+			Region:  region,
 			Locale:  "es-CO",
 			Adapt:   adaptColombian,
 			// The robots.txt of Carulla leaves its catalog out.

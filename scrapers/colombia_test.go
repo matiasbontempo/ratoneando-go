@@ -129,7 +129,7 @@ func TestColombianStore(t *testing.T) {
 	}))
 	defer server.Close()
 
-	found, err := colombian("co-carulla", server.URL).Search("arroz")
+	found, err := colombian("co-carulla", server.URL, "").Search("arroz")
 	if err != nil || len(found) != 2 {
 		t.Fatalf("unexpected answer %v, %v", found, err)
 	}

@@ -16,7 +16,9 @@ import (
 	"github.com/rs/zerolog"
 
 	"ratoneando/config"
+	"ratoneando/cores/vtex"
 	"ratoneando/products"
+	"ratoneando/scrapers"
 	"ratoneando/utils/cache"
 	"ratoneando/utils/httpclient"
 	"ratoneando/utils/logger"
@@ -83,9 +85,13 @@ func TestCountriesDoNotMix(t *testing.T) {
 
 	var mu sync.Mutex
 	hosts := map[string]bool{}
+	cartagena := ""
 	httpclient.Client.Transport = transport(func(r *http.Request) string {
 		mu.Lock()
 		hosts[r.URL.Host] = true
+		if r.URL.Host == "www.megatiendas.co" {
+			cartagena = r.URL.Query().Get("variables")
+		}
 		mu.Unlock()
 		price := "1000"
 		if !strings.HasSuffix(r.URL.Host, ".ar") {
@@ -134,6 +140,24 @@ func TestCountriesDoNotMix(t *testing.T) {
 		slices.Sort(sources)
 		if got := strings.Join(sources, " "); got != tc.sources {
 			t.Errorf("%s with %q answered with %s", tc.target, tc.extra, got)
+		}
+	}
+
+	// Megatiendas shows the prices of this branch, and not the ones it has without any.
+	if branch := vtex.RegionOf("", "megatiendaswl101").Id; !strings.Contains(cartagena, branch) {
+		t.Errorf("Megatiendas was asked without its branch: %s", cartagena)
+	}
+}
+
+// Turning a store on or off has to be seen soon, also in a search someone already did.
+func TestBrowsersAskAgainWhereStoresAreOptional(t *testing.T) {
+	previous := config.RESPONSE_CACHE_EXPIRATION
+	config.RESPONSE_CACHE_EXPIRATION = "3600"
+	t.Cleanup(func() { config.RESPONSE_CACHE_EXPIRATION = previous })
+	for code, expected := range map[string]string{"": "public, max-age=3600", "co": "public, max-age=60"} {
+		country, _ := scrapers.CountryFor(code)
+		if got := countryCacheControl(country, gin.H{}); got != expected {
+			t.Errorf("%q: %s", code, got)
 		}
 	}
 }

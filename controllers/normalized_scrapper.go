@@ -73,7 +73,7 @@ func NormalizedScraper(c *gin.Context) {
 		response := gin.H{}
 		json.Unmarshal([]byte(cacheResponse), &response)
 
-		c.Header("Cache-Control", hitCacheControl(response))
+		c.Header("Cache-Control", countryCacheControl(country, response))
 		c.Header("X-Cache", "HIT")
 
 		c.JSON(http.StatusOK, response)

@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"ratoneando/config"
+	"ratoneando/scrapers"
 )
 
 // cacheExpiration is how long a response stays in Redis. A response that is missing stores
@@ -16,6 +17,15 @@ func cacheExpiration(failedScrapers []string) int {
 		return config.PARTIAL_CACHE_EXPIRATION
 	}
 	return config.REDIS_CACHE_EXPIRATION
+}
+
+// countryCacheControl is hitCacheControl in a country. Where stores can be turned on and off, browsers ask again after a
+// minute: if not, a search someone already did would keep the old stores for an hour. Redis still answers.
+func countryCacheControl(country scrapers.Country, response gin.H) string {
+	if len(country.Optional) > 0 {
+		return "public, max-age=60"
+	}
+	return hitCacheControl(response)
 }
 
 // hitCacheControl is the Cache-Control header for a response served from Redis. A partial
