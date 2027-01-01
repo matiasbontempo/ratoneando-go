@@ -22,8 +22,13 @@ func main() {
 		logger.LogWarn("EXTRA_STORES names stores that don't exist: " + strings.Join(unknown, ", "))
 	}
 	history.Init()
-	if config.INDEX_REPORT && history.Active() != nil {
-		go history.LogIndexReport(config.HISTORY_DB_PATH, config.INDEX_BASKET)
+	if history.Active() != nil {
+		switch config.INDEX_REPORT {
+		case "true":
+			go history.LogIndexReport(config.HISTORY_DB_PATH, config.INDEX_BASKET)
+		case "data":
+			go history.LogIndexData(config.HISTORY_DB_PATH)
+		}
 	}
 
 	gin.SetMode(config.ENV)
