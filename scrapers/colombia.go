@@ -21,11 +21,11 @@ var colombia = Country{
 		colombian("co-jumbo", "https://www.jumbocolombia.com"),
 		// From Cartagena: without a zone it gives the prices of its store in Prado.
 		colombian("co-megatiendas", "https://www.megatiendas.co"),
-
-		// Disabled until they say yes: their terms don't allow programs that read their prices. To enable one, take the
-		// comment out and name it in the texts of ratoneando-web (country.ts and co/index.html).
-		// colombian("co-olimpica", "https://www.olimpica.com"),
-		// colombian("co-mercacentro", "https://www.mercacentro.com"), // only in Ibagué; its names were never read
+	},
+	Optional: []Store{
+		// Their terms don't allow programs that read their prices, so they are for when they say yes.
+		colombian("co-olimpica", "https://www.olimpica.com"),
+		colombian("co-mercacentro", "https://www.mercacentro.com"), // Only in Ibagué
 	},
 }
 

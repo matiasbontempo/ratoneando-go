@@ -1,12 +1,15 @@
 package main
 
 import (
+	"strings"
+
 	"github.com/gin-gonic/gin"
 
 	"ratoneando/config"
 	"ratoneando/history"
 	"ratoneando/middlewares"
 	"ratoneando/routes"
+	"ratoneando/scrapers"
 	"ratoneando/utils/cache"
 	"ratoneando/utils/logger"
 )
@@ -15,6 +18,9 @@ func main() {
 	logger.Init()
 	config.Init()
 	cache.Init()
+	if unknown := scrapers.UnknownExtraStores(); len(unknown) > 0 {
+		logger.LogWarn("EXTRA_STORES names stores that don't exist: " + strings.Join(unknown, ", "))
+	}
 	history.Init()
 
 	gin.SetMode(config.ENV)

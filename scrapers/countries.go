@@ -1,6 +1,12 @@
 package scrapers
 
-import "ratoneando/products"
+import (
+	"slices"
+	"strings"
+
+	"ratoneando/config"
+	"ratoneando/products"
+)
 
 // Store is a chain that can be searched. Source is how its products are identified in the responses and in the
 // price history.
@@ -14,8 +20,13 @@ type Store struct {
 type Country struct {
 	Code   string
 	Stores []Store
+	// Optional are the ones that are only asked when EXTRA_STORES names them.
+	Optional []Store
 	// PostalCodes is true when its stores can be searched by postal code (see regional.go).
 	PostalCodes bool
+
+	// extra are the optional ones that are on. They are in Stores too.
+	extra []Store
 }
 
 // defaultCountry is the one of the requests that name none. Those are all the ones from before there were
@@ -49,7 +60,44 @@ func CountryFor(code string) (Country, bool) {
 		code = defaultCountry
 	}
 	country, ok := countries[code]
+	country.extra = country.enabled(config.ExtraStores())
+	country.Stores = slices.Concat(country.Stores, country.extra)
 	return country, ok
+}
+
+func (c Country) enabled(sources []string) []Store {
+	var stores []Store
+	for _, store := range c.Optional {
+		if slices.Contains(sources, store.Source) {
+			stores = append(stores, store)
+		}
+	}
+	return stores
+}
+
+// UnknownExtraStores are the names in EXTRA_STORES that turn nothing on.
+func UnknownExtraStores() []string {
+	return slices.DeleteFunc(config.ExtraStores(), func(source string) bool {
+		for _, country := range countries {
+			if len(country.enabled([]string{source})) > 0 {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+// Sources names the stores of a country, in order.
+func (c Country) Sources() []string {
+	return sourcesOf(c.Stores)
+}
+
+func sourcesOf(stores []Store) []string {
+	sources := make([]string, len(stores))
+	for i, store := range stores {
+		sources[i] = store.Source
+	}
+	return sources
 }
 
 // cacheVersion goes up when the saved answers change shape, so the ones saved before a deploy are not read again
@@ -61,5 +109,7 @@ func (c Country) CacheKey(query string) string {
 	if c.Code == defaultCountry {
 		return cacheVersion + query
 	}
-	return "COUNTRY:" + c.Code + ":" + query
+	// An answer with other stores is another answer: once one is off, its prices are not shown again.
+	prefix := strings.Join(append([]string{c.Code}, sourcesOf(c.extra)...), "+")
+	return "COUNTRY:" + prefix + ":" + query
 }

@@ -16,6 +16,7 @@ var (
 	REDIS_URL                 = "redis://localhost:6379"
 	REDIS_CACHE_EXPIRATION    = 28800
 	RESPONSE_CACHE_EXPIRATION = "3600"
+	EXTRA_STORES              = ""
 	CORE_CACHE_EXPIRATION     = 0
 	PARTIAL_CACHE_EXPIRATION  = 60
 	HISTORY_ENABLED           = false
@@ -31,12 +32,22 @@ var (
 // ratoneando.org, where the other countries are, are the same in every environment.
 func WebUrls() []string {
 	urls := []string{"https://ratoneando.org", "https://www.ratoneando.org"}
-	for _, url := range strings.Split(WEB_URL, ",") {
-		if url = strings.TrimSpace(url); url != "" {
-			urls = append(urls, url)
+	return append(urls, splitList(WEB_URL)...)
+}
+
+// ExtraStores are the sources of the optional stores that are on: EXTRA_STORES can hold several, separated by commas.
+func ExtraStores() []string {
+	return splitList(EXTRA_STORES)
+}
+
+func splitList(value string) []string {
+	var items []string
+	for _, item := range strings.Split(value, ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			items = append(items, item)
 		}
 	}
-	return urls
+	return items
 }
 
 func getEnv(key, defaultValue string) string {
@@ -61,6 +72,7 @@ func Init() {
 	RESPONSE_CACHE_EXPIRATION = getEnv("RESPONSE_CACHE_EXPIRATION", "3600")
 	CORE_CACHE_EXPIRATION, _ = strconv.Atoi(getEnv("CORE_CACHE_EXPIRATION", "0"))
 	PARTIAL_CACHE_EXPIRATION, _ = strconv.Atoi(getEnv("PARTIAL_CACHE_EXPIRATION", "60"))
+	EXTRA_STORES = getEnv("EXTRA_STORES", "")
 	HISTORY_PURGE_SOURCES = getEnv("HISTORY_PURGE_SOURCES", "")
 	HISTORY_PURGE_BEFORE = getEnv("HISTORY_PURGE_BEFORE", "")
 	HISTORY_ENABLED = getEnv("HISTORY_ENABLED", "false") == "true"

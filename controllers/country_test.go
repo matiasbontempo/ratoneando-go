@@ -27,6 +27,7 @@ func ask(t *testing.T, target, referer string) *httptest.ResponseRecorder {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.GET("/", NormalizedScraper)
+	router.GET("/stores", Stores)
 	request := httptest.NewRequest(http.MethodGet, target, nil)
 	request.Header.Set("Referer", referer)
 	answer := httptest.NewRecorder()
@@ -94,14 +95,29 @@ func TestCountriesDoNotMix(t *testing.T) {
 			"items":[{"images":[{"imageUrl":"i"}],"sellers":[{"sellerDefault":true,"commertialOffer":{"Price":` + price + `,"AvailableQuantity":1}}]}]}]}}}`
 	})
 
-	for _, tc := range []struct{ target, hosts, sources string }{
-		{"/?q=arroz",
-			"diaonline.supermercadosdia.com.ar www.carrefour.com.ar www.disco.com.ar www.jumbo.com.ar www.masonline.com.ar www.vea.com.ar",
-			"carrefour diaonline disco jumbo masonline vea"},
-		{"/?q=arroz&country=co",
-			"www.carulla.com www.jumbocolombia.com www.megatiendas.co",
-			"co-carulla co-jumbo co-megatiendas"},
+	on := func(extra string) { config.EXTRA_STORES = extra }
+	t.Cleanup(func() { on("") })
+
+	argentina := "/?q=arroz"
+	argentineHosts := "diaonline.supermercadosdia.com.ar www.carrefour.com.ar www.disco.com.ar www.jumbo.com.ar www.masonline.com.ar www.vea.com.ar"
+	argentineSources := "carrefour diaonline disco jumbo masonline vea"
+	colombia := "/?q=arroz&country=co"
+
+	for _, tc := range []struct{ extra, target, hosts, sources string }{
+		{"", argentina, argentineHosts, argentineSources},
+		{"", colombia, "www.carulla.com www.jumbocolombia.com www.megatiendas.co", "co-carulla co-jumbo co-megatiendas"},
+		// What doesn't name a store turns nothing on.
+		{"true, olimpica,", colombia, "www.carulla.com www.jumbocolombia.com www.megatiendas.co", "co-carulla co-jumbo co-megatiendas"},
+		{"co-olimpica", colombia, "www.carulla.com www.jumbocolombia.com www.megatiendas.co www.olimpica.com",
+			"co-carulla co-jumbo co-megatiendas co-olimpica"},
+		{" co-mercacentro , co-olimpica", colombia,
+			"www.carulla.com www.jumbocolombia.com www.megatiendas.co www.mercacentro.com www.olimpica.com",
+			"co-carulla co-jumbo co-megatiendas co-mercacentro co-olimpica"},
+		{"co-mercacentro,co-olimpica", argentina, argentineHosts, argentineSources},
+		// Off again
+		{"", colombia, "www.carulla.com www.jumbocolombia.com www.megatiendas.co", "co-carulla co-jumbo co-megatiendas"},
 	} {
+		on(tc.extra)
 		hosts = map[string]bool{}
 		answer := ask(t, tc.target, "")
 		var body struct{ Products []products.Schema }
@@ -109,7 +125,7 @@ func TestCountriesDoNotMix(t *testing.T) {
 			t.Fatal(err)
 		}
 		if got := strings.Join(slices.Sorted(maps.Keys(hosts)), " "); got != tc.hosts {
-			t.Errorf("%s asked %s", tc.target, got)
+			t.Errorf("%s with %q asked %s", tc.target, tc.extra, got)
 		}
 		var sources []string
 		for _, product := range body.Products {
@@ -117,7 +133,23 @@ func TestCountriesDoNotMix(t *testing.T) {
 		}
 		slices.Sort(sources)
 		if got := strings.Join(sources, " "); got != tc.sources {
-			t.Errorf("%s answered with %s", tc.target, got)
+			t.Errorf("%s with %q answered with %s", tc.target, tc.extra, got)
+		}
+	}
+}
+
+// What the web reads to name the stores.
+func TestStores(t *testing.T) {
+	t.Cleanup(func() { config.EXTRA_STORES = "" })
+	for _, tc := range []struct{ extra, target, stores string }{
+		{"", "/stores?country=co", `{"stores":["co-carulla","co-jumbo","co-megatiendas"]}`},
+		{"co-olimpica", "/stores?country=co", `{"stores":["co-carulla","co-jumbo","co-megatiendas","co-olimpica"]}`},
+		{"co-olimpica", "/stores", `{"stores":["carrefour","diaonline","disco","jumbo","masonline","vea"]}`},
+		{"", "/stores?country=xx", `{"error":"Unknown country."}`},
+	} {
+		config.EXTRA_STORES = tc.extra
+		if got := ask(t, tc.target, "").Body.String(); got != tc.stores {
+			t.Errorf("%s with %q: %s", tc.target, tc.extra, got)
 		}
 	}
 }

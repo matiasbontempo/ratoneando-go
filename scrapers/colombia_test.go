@@ -81,6 +81,13 @@ func TestColombianUnitPrices(t *testing.T) {
 		{"Gaseosa Postobón 2 unds x 3.125 ml c/u gratis Pet", 11475, "LT", 1836},
 		{"Gaseosa Postobón Manzana/Colombiana 2 unds x 1.5 L c/u", 9000, "LT", 3000},
 		{"Alimento Donkat Snack Atun 4 unds x 48 g c/u", 6392, "KG", 33291.67},
+
+		// Mercacentro, on 2027-01-01. Only rice was seen.
+		{"Arroz Mercacentro 5000 g", 19500, "KG", 3900},
+		{"Arroz Roa 12500 g", 49900, "KG", 3992},
+		{"Arroz Diana 1000 g", 4300, "KG", 4300},
+		{"Arroz Diana Arroba x 25 und 500 g c/u", 53500, "KG", 4280},
+		{"Arroz Mercacentro Arroba 12500 g", 48900, "KG", 3912},
 	} {
 		product := products.ExtendedSchema{Name: tc.name, Price: tc.price}
 		adaptColombian(&product)
