@@ -27,9 +27,10 @@ var (
 	HISTORY_MIN_SPAN_DAYS     = 14
 )
 
-// WebUrls are the addresses the web app is served from: WEB_URL can hold several, separated by commas.
+// WebUrls are the addresses the web app is served from: WEB_URL can hold several, separated by commas. The ones of
+// ratoneando.org, where the other countries are, are the same in every environment.
 func WebUrls() []string {
-	var urls []string
+	urls := []string{"https://ratoneando.org", "https://www.ratoneando.org"}
 	for _, url := range strings.Split(WEB_URL, ",") {
 		if url = strings.TrimSpace(url); url != "" {
 			urls = append(urls, url)

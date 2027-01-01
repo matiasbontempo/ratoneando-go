@@ -16,12 +16,16 @@ var colombia = Country{
 	Code: "co",
 	Stores: []Store{
 		// Before adding one, read its terms and its robots.txt. These are out, and it is for them to decide:
-		// Éxito and D1 ask to verify that it is a person, Ara rejects the request, and the terms of Olímpica and
-		// Mercacentro don't allow programs that read their prices.
+		// Éxito and D1 ask to verify that it is a person, and Ara rejects the request.
 		colombian("co-carulla", "https://www.carulla.com"),
 		colombian("co-jumbo", "https://www.jumbocolombia.com"),
 		// From Cartagena: without a zone it gives the prices of its store in Prado.
 		colombian("co-megatiendas", "https://www.megatiendas.co"),
+
+		// Disabled until they say yes: their terms don't allow programs that read their prices. To enable one, take the
+		// comment out and name it in the texts of ratoneando-web (country.ts and co/index.html).
+		// colombian("co-olimpica", "https://www.olimpica.com"),
+		// colombian("co-mercacentro", "https://www.mercacentro.com"), // only in Ibagué; its names were never read
 	},
 }
 

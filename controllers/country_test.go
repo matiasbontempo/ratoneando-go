@@ -54,11 +54,12 @@ func TestSeveralWebAddresses(t *testing.T) {
 		allowed         bool
 	}{
 		{"https://ratoneando.ar", "https://ratoneando.ar/", true},
-		{"https://ratoneando.ar", "https://ratoneando.org/co", false},
+		{"https://ratoneando.ar", "https://ratoneando.org/co", true},
+		{"https://ratoneando.ar", "https://www.ratoneando.org/co?q=arroz", true},
 		{"https://ratoneando.ar", "", false},
-		{"https://ratoneando.ar, https://ratoneando.org", "https://ratoneando.ar/?q=yerba", true},
-		{"https://ratoneando.ar, https://ratoneando.org", "https://ratoneando.org/co", true},
-		{"https://ratoneando.ar, https://ratoneando.org", "https://example.com/", false},
+		{"https://ratoneando.ar, https://beta.ratoneando.ar", "https://ratoneando.ar/?q=yerba", true},
+		{"https://ratoneando.ar, https://beta.ratoneando.ar", "https://beta.ratoneando.ar/", true},
+		{"https://ratoneando.ar, https://beta.ratoneando.ar", "https://example.com/", false},
 		{"https://ratoneando.ar,", "https://example.com/", false},
 	} {
 		config.WEB_URL = tc.webUrl
