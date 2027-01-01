@@ -300,7 +300,7 @@ Tried and left out: the lowest unit price of each product. A single offer moved 
 2. From the second day, `GET /inflation` returns it, and the web shows it. If something looks wrong it is not shown, the
    reason is in the logs, and the web stays with the month before. Something is wrong when there are prices for less than 27 of
    the 30 products or 95% of the weight of food, a change over 8%, or a margin over 4 points.
-3. The reviewed month is added to the web (`src/data/inflation.json`), with INDEC's number when it comes out, around the
+3. The reviewed month is added to the web (`src/utils/inflation-months.json`), with INDEC's number when it comes out, around the
    14th. From then on it never changes: a published estimate is not corrected afterwards.
 
 `INFLATION_PRICES=prices.tsv.gz go test ./inflation -run Published -v` checks the published months with a copy of the prices.

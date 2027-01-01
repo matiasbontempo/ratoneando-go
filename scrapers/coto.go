@@ -16,17 +16,17 @@ type CotoResponseProduct struct {
 		RecordState string `json:"recordState"`
 	} `json:"detailsAction"`
 	Attributes struct {
-		ProductDisplayName  []string `json:"product.displayName"`
+		ProductDisplayName []string `json:"product.displayName"`
 		ProductRepositoryId []string `json:"product.repositoryId"`
 	} `json:"attributes"`
 	Records []struct {
 		Attributes struct {
-			SkuReferencePrice     []string `json:"sku.referencePrice"`
-			SkuActivePrice        []string `json:"sku.activePrice"`
-			ProductContent        []string `json:"product.CONTENIDO"`
+			SkuReferencePrice []string `json:"sku.referencePrice"`
+			SkuActivePrice []string `json:"sku.activePrice"`
+			ProductContent []string `json:"product.CONTENIDO"`
 			ProductMediumImageUrl []string `json:"product.mediumImage.url"`
-			SkuQuantity           []string `json:"sku.quantity"`
-			ProductDiscounts      []string `json:"product.dtoDescuentos"`
+			SkuQuantity []string `json:"sku.quantity"`
+			ProductDiscounts []string `json:"product.dtoDescuentos"`
 		} `json:"attributes"`
 	} `json:"records"`
 }
@@ -60,7 +60,7 @@ func Coto(query string) ([]products.Schema, error) {
 			var normalizedProducts []CotoRawProduct
 
 			for _, rawProduct := range response.Contents[0].Main[1].Contents[0].Records {
-				var productData CotoProductDiscounts
+        var productData CotoProductDiscounts
 
 				if len(rawProduct.Records[0].Attributes.ProductDiscounts) == 0 {
 					continue
@@ -73,7 +73,7 @@ func Coto(query string) ([]products.Schema, error) {
 				}
 
 				normalizedProducts = append(normalizedProducts, CotoRawProduct{
-					CotoResponseProduct:  rawProduct,
+					CotoResponseProduct: rawProduct,
 					CotoProductDiscounts: productData,
 				})
 			}
@@ -81,15 +81,15 @@ func Coto(query string) ([]products.Schema, error) {
 			return normalizedProducts
 		},
 		Extractor: func(rawProduct CotoRawProduct) products.ExtendedSchema {
-			listPrice, _ := strconv.ParseFloat(rawProduct.Records[0].Attributes.SkuActivePrice[0], 64)
-			var price float64 = listPrice
+      listPrice, _ := strconv.ParseFloat(rawProduct.Records[0].Attributes.SkuActivePrice[0], 64)
+      var price float64 = listPrice
 
-			if len(rawProduct.CotoProductDiscounts) > 0 {
-				precioDescuento, _ := strconv.ParseFloat(rawProduct.CotoProductDiscounts[0].precioDescuento, 64)
-				if precioDescuento > 0 {
-					price = precioDescuento
-				}
-			}
+      if len(rawProduct.CotoProductDiscounts) > 0 {
+          precioDescuento, _ := strconv.ParseFloat(rawProduct.CotoProductDiscounts[0].precioDescuento, 64)
+          if (precioDescuento > 0) {
+              price = precioDescuento
+          }
+      }
 
 			return products.ExtendedSchema{
 				ID:          rawProduct.CotoResponseProduct.Attributes.ProductRepositoryId[0],
