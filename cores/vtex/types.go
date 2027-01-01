@@ -16,6 +16,8 @@ type CoreProps struct {
 	Locale  string // optional: the language of the store, es-AR without it
 	// Adapt is optional. It fixes what the stores of another country write in their own way, before the unit price.
 	Adapt func(*products.ExtendedSchema)
+	// SearchOnly is optional. The second attempt asks for the same again, and not for the catalog.
+	SearchOnly bool
 }
 
 type Offer struct {

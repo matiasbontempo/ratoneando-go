@@ -15,10 +15,13 @@ import (
 var colombia = Country{
 	Code: "co",
 	Stores: []Store{
-		// Éxito is out: it answers people but not servers (403), and that is for the store to decide.
+		// Before adding one, read its terms and its robots.txt. These are out, and it is for them to decide:
+		// Éxito and D1 ask to verify that it is a person, Ara rejects the request, and the terms of Olímpica and
+		// Mercacentro don't allow programs that read their prices.
 		colombian("co-carulla", "https://www.carulla.com"),
-		colombian("co-olimpica", "https://www.olimpica.com"),
 		colombian("co-jumbo", "https://www.jumbocolombia.com"),
+		// From Cartagena: without a zone it gives the prices of its store in Prado.
+		colombian("co-megatiendas", "https://www.megatiendas.co"),
 	},
 }
 
@@ -30,6 +33,8 @@ func colombian(source, baseUrl string) Store {
 			Source:  source,
 			Locale:  "es-CO",
 			Adapt:   adaptColombian,
+			// The robots.txt of Carulla leaves its catalog out.
+			SearchOnly: true,
 		})
 	}}
 }
@@ -73,6 +78,12 @@ var (
 	// "29,6 Mts": rolls are only read in whole metres.
 	coMeters = regexp.MustCompile(`\b` + coNumber + ` ?(?:metros|mts?|m)\b`)
 
+	// Centimetres, in what would be millilitres: "3000 cm3"
+	coCubic = regexp.MustCompile(`(\d) ?cm3\b`)
+
+	// Two bottles sold together: "x 3 L + Quatro x 3 L"
+	coTwoLiquids = regexp.MustCompile(coLiquid + `( \+ .*?)` + coLiquid)
+
 	// "x6 un x1000ml", "x25 un x500g c-u"
 	coCountTimesLiquid = regexp.MustCompile(coCount + ` ?(?:x|de)? ?` + coLiquid)
 	coCountTimesEach   = regexp.MustCompile(coCount + ` ?(?:x|de)? ?` + coSize + coEach)
@@ -95,6 +106,7 @@ func colombianSize(name string) string {
 
 	title = coThousands.ReplaceAllString(title, "$1$2 $3")
 	title = coUnits.ReplaceAllString(title, "$1 un")
+	title = coCubic.ReplaceAllString(title, "$1 ml")
 
 	if paper {
 		title = coMeters.ReplaceAllStringFunc(title, func(match string) string {
@@ -109,6 +121,13 @@ func colombianSize(name string) string {
 		return title
 	}
 
+	title = coTwoLiquids.ReplaceAllStringFunc(title, func(match string) string {
+		groups := coTwoLiquids.FindStringSubmatch(match)
+		if groups[2] != groups[5] {
+			return match
+		}
+		return strconv.FormatFloat(decimal(groups[1])+decimal(groups[4]), 'f', -1, 64) + " " + groups[2]
+	})
 	title = multiply(title, coCountTimesEach, 1, 2, 3)
 	title = multiply(title, coCountTimesLiquid, 1, 2, 3)
 	return multiply(title, coLiquidTimesCount, 3, 1, 2)

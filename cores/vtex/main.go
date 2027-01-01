@@ -11,7 +11,7 @@ func Core(props CoreProps) ([]products.Schema, error) {
 	// The catalog has no regions. As a second attempt it would give the default prices as if they were local, so a
 	// regional search asks the same again.
 	fallback := CatalogUrl
-	if props.Region != "" {
+	if props.Region != "" || props.SearchOnly {
 		fallback = nil
 	}
 

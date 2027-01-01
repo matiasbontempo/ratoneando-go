@@ -59,6 +59,28 @@ func TestColombianUnitPrices(t *testing.T) {
 		{"Papel Higiénico Scott  Premium Triple Hoja 40 metros - 8 rollos", 20467, "MT", 63.96},
 		{"Cafe Colcafe Clásico Instantáneo 48 Sobres 1.5g c/u", 12150, "KG", 168750},
 		{"Detergente Líquido Ariel Limpieza Profunda 3.7L", 90690, "LT", 24510.81},
+
+		// Megatiendas, on 2027-01-01
+		{"Arroz Diana x 2500 g", 11590, "KG", 4636},
+		{"Arroz Leopardo Gourmet x 2.5 kg", 12490, "KG", 4996},
+		{"Paca Arroz Pa Todo 25 unds x 500 g c/u", 44090, "KG", 3527.2},
+		{"Arroz Don quijote Paca 25 unds x 450 g c/u", 38690, "KG", 3439.11},
+		{"Leche Entera Campo Blanco 6 unds x 900 ml c/u", 20990, "LT", 3887.04},
+		{"Leche Deslactosada Alpina 6 unds x 1.1 L c/u", 41990, "LT", 6362.12},
+		{"Huevos Avinal Tipo AA Blanco Amarillo x 30 und", 15690, "UN", 523},
+		{"Huevos Kikes Tipo AAA Rojo Pet x 15 unds", 14290, "UN", 952.67},
+		{"Papel Higiénico Suave Gold Triple Hoja 12 und x 32 m c/u", 28290, "MT", 73.67},
+		{"Papel Higiénico Suave Soft Care 12 unds x 28 metros c/u", 28590, "MT", 85.09},
+		{"Papel Higienico Rosal Ultrarendidor 4 unds x 42 Mt c/u", 10990, "MT", 65.42},
+		{"Papel Higiénico Scott Cuidado Completo x 12 unds", 13990, "UN", 1165.83},
+		{"Café Instantáneo Colcafé Clásico x 85 g", 16990, "KG", 199882.35},
+		{"Aceite de Oleina Ricaceite x 3000 cm3", 19990, "LT", 6663.33},
+		{"Aceite Diana Vitamina A y D x 900 cm3", 9950, "LT", 11055.56},
+		{"Gaseosa Coca Cola x 1.5 L", 4900, "LT", 3266.67},
+		{"Gaseosa Coca Cola x 3 L + Quatro x 3 L", 13230, "LT", 2205},
+		{"Gaseosa Postobón 2 unds x 3.125 ml c/u gratis Pet", 11475, "LT", 1836},
+		{"Gaseosa Postobón Manzana/Colombiana 2 unds x 1.5 L c/u", 9000, "LT", 3000},
+		{"Alimento Donkat Snack Atun 4 unds x 48 g c/u", 6392, "KG", 33291.67},
 	} {
 		product := products.ExtendedSchema{Name: tc.name, Price: tc.price}
 		adaptColombian(&product)
