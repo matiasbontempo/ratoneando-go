@@ -1,12 +1,12 @@
 # Spec: Price History and the Ratoneando Inflation Index
 
-Status (2026-10-07):
-- **Recording is live in production** (PR #9, #10): SQLite on a Railway volume at `/data`,
-  `HISTORY_ENABLED=true`.
-- **Serving history is built but not merged**: search summaries and `GET /history` (Go branch
-  `feat/history-api`), and the UI wired to it behind `VITE_PRICE_HISTORY` (web branch
-  `feat/price-history-api`).
-- The index (Part B) is not built. The basket needs the unit-price audit first.
+Status (2026-12-31):
+- **Recording is live in production** since 2026-10-07 (PR #9, #10): SQLite on a Railway volume at
+  `/data`, `HISTORY_ENABLED=true`.
+- **Serving history is live in the API** since 2026-10-08 (PR #11). The UI is in the web app's `main`,
+  behind `VITE_PRICE_HISTORY`.
+- **The index calculation is built** (`inflation/`, `cmd/compute_index`). Still missing: approving the
+  basket, freezing its products from real data, and the scheduled basket job.
 
 Items marked **[Decision]** need an answer from the owner. Items marked **[Estimate]** are rough
 guesses, not measurements.
@@ -327,10 +327,29 @@ It is named "Índice Ratoneando" and never presented as official.
 
 ### 5.6 Implementation notes
 
-- A `basket` table (`item`, `source`, `sku_id`, `valid_from`, `valid_to`) records which SKU stands
-  for which item over time. The index job reads `observation` and `basket`; nothing else.
-- A command, `cmd/compute_index`, outputs the series and an audit report (which SKUs, which
-  months, which outliers). It runs by hand at first.
+- **Items:** `inflation/items.go` holds the 40 proposed items, with the words and the pack size a
+  product needs to stand for each. 36 are food and drinks, the ones to compare with INDEC.
+- **Frozen products:** a JSON file (`item`, `source`, `id`, `from`, `to`) says which SKU stands for
+  which item over time. A file in git replaces the `basket` table planned before: it can be reviewed
+  line by line, keeps its own history, and needs no change to the production database.
+- **Choosing them:** `cmd/compute_index -propose` picks, per item and store, the matching product with
+  the most days of data, and lists up to three options to review by hand.
+- **The command** reads a downloaded copy of the database and never writes to it:
+
+  ```bash
+  go run ./cmd/compute_index -db history-backup.db -propose basket.json
+  go run ./cmd/compute_index -db history-backup.db -basket basket.json
+  ```
+
+  It prints the series, the change of every item, and everything left out with its reason.
+- **Rules the code adds:** readings before 2026-10-09 are ignored (Vea was recording Jumbo's prices
+  until the 8th); a price is carried forward 14 days at most; a product needs 7 days with a known price
+  to have a monthly price; both series compare only stores present in both months; months are cut in
+  Argentina's time.
+- **First publishable change:** December 2026 against November. October has no first week, so November
+  against October is computed but marked as not publishable.
+- **Shrinkflation is not measured yet:** `observation` does not store the pack size, only `sku` does, and
+  only the latest. A pack that shrinks under the same store ID looks like no change.
 
 ---
 
