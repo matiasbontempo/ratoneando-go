@@ -1,9 +1,10 @@
-// Command verify_stores asks every VTEX store for a product and shows what came back.
+// Command verify_stores asks every VTEX store of a country for a product and shows what came back.
 //
-//	go run ./cmd/verify_stores [query]
+//	go run ./cmd/verify_stores [-country co] [query]
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"strings"
@@ -13,33 +14,30 @@ import (
 )
 
 func main() {
+	code := flag.String("country", "", "country code, Argentina without it")
+	flag.Parse()
+
 	query := "mayonesa"
-	if len(os.Args) > 1 {
-		query = strings.ToLower(strings.Join(os.Args[1:], " "))
+	if flag.NArg() > 0 {
+		query = strings.ToLower(strings.Join(flag.Args(), " "))
 	}
 
-	stores := []struct {
-		name   string
-		search func(string) ([]products.Schema, error)
-	}{
-		{"carrefour", scrapers.Carrefour},
-		{"diaonline", scrapers.DiaOnline},
-		{"disco", scrapers.Disco},
-		{"jumbo", scrapers.Jumbo},
-		{"masonline", scrapers.MasOnline},
-		{"vea", scrapers.Vea},
+	country, ok := scrapers.CountryFor(*code)
+	if !ok {
+		fmt.Printf("❌ unknown country %q\n", *code)
+		os.Exit(2)
 	}
 
 	failed := false
-	for _, store := range stores {
-		found, err := store.search(query)
+	for _, store := range country.Stores {
+		found, err := store.Search(query)
 		if err != nil {
 			failed = true
-			fmt.Printf("❌ %s: no answer\n", store.name)
+			fmt.Printf("❌ %s: no answer\n", store.Source)
 			continue
 		}
 		matches := products.Filter(found, query)
-		fmt.Printf("✅ %s: %d products, %d match %q\n", store.name, len(found), len(matches), query)
+		fmt.Printf("✅ %s: %d products, %d match %q\n", store.Source, len(found), len(matches), query)
 		for _, product := range matches {
 			fmt.Printf("   %s  $%.2f  ($%.2f x %s)  %s\n", product.ID, product.Price, product.UnitPrice, product.Unit, product.Name)
 		}

@@ -9,6 +9,8 @@ import (
 // resultsPerStore is how many products are asked to each store.
 const resultsPerStore = 10
 
+const defaultLocale = "es-AR"
+
 var barcode = regexp.MustCompile(`^\d{8,14}$`)
 
 // The query is written here instead of using the one the stores have saved: that one is identified by a hash that
@@ -28,11 +30,11 @@ const (
 
 // SearchUrl is the search the stores use in their own pages. It gets the query already escaped.
 func SearchUrl(escapedQuery string) string {
-	return searchUrl(escapedQuery, "")
+	return searchUrl(escapedQuery, "", "")
 }
 
 // searchUrl is the same search, with the prices of a region when there is one.
-func searchUrl(escapedQuery, region string) string {
+func searchUrl(escapedQuery, region, locale string) string {
 	query, err := url.PathUnescape(escapedQuery)
 	if err != nil {
 		query = escapedQuery
@@ -46,12 +48,16 @@ func searchUrl(escapedQuery, region string) string {
 	}
 	encoded, _ := json.Marshal(variables)
 
+	if locale == "" {
+		locale = defaultLocale
+	}
+
 	params := url.Values{}
 	params.Set("workspace", "master")
 	params.Set("maxAge", "medium")
 	params.Set("appsEtag", "remove")
 	params.Set("domain", "store")
-	params.Set("locale", "es-AR")
+	params.Set("locale", locale)
 	params.Set("query", text)
 	params.Set("variables", string(encoded))
 	return "/_v/segment/graphql/v1/?" + params.Encode()

@@ -80,6 +80,9 @@ func ExtractUnit(prod products.ExtendedSchema) (string, float64) {
 	}
 
 	title := strings.ToLower(prod.Name)
+	if prod.SizeText != "" {
+		title = strings.ToLower(prod.SizeText)
+	}
 
 	if unit, factor, ok := extractPaper(title); ok {
 		return unit, factor

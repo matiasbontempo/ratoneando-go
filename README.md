@@ -78,7 +78,14 @@ Las tiendas VTEX se consultan sin claves. Esta herramienta busca un producto en 
 
 ```bash
 go run ./cmd/verify_stores yerba 1kg
+go run ./cmd/verify_stores -country co arroz
 ```
+
+## Países
+
+Sin `country`, la API responde por Argentina. Con `?q=arroz&country=co`, por Colombia.
+
+Cada país es un archivo en **/scrapers** (ver `colombia.go`) con sus tiendas y lo que escriben distinto, sumado a la lista de `countries.go`. Sus tiendas llevan el código adelante (`co-jumbo`), para que el historial y la caché no se mezclen entre países.
 
 ## Contribuir
 

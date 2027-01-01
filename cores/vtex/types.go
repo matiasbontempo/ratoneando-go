@@ -3,6 +3,8 @@ package vtex
 import (
 	"bytes"
 	"encoding/json"
+
+	"ratoneando/products"
 )
 
 type CoreProps struct {
@@ -10,6 +12,9 @@ type CoreProps struct {
 	Source  string
 	Query   string
 	Region  string // optional: the id of the region whose prices are wanted
+	Locale  string // optional: the language of the store, es-AR without it
+	// Adapt is optional. It fixes what the stores of another country write in their own way, before the unit price.
+	Adapt func(*products.ExtendedSchema)
 }
 
 type Offer struct {
