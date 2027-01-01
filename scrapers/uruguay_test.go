@@ -30,6 +30,11 @@ func TestUruguayanCards(t *testing.T) {
 		{"Papel higiénico ELITE suave y resistente 12 un.", "$ 287", 287, "UN", 23.92},
 		{"Queso muzzarella CONAPROLE 50 g", "CONAPROLE $ 31 $ 620 / kg", 31, "KG", 620},
 		{"Queso Ricota CONAPROLE 500 g", "$ 195", 195, "KG", 390},
+		{"Banana ecuador aprox. x 200 g", "$ 119 / kg $ 24", 24, "KG", 119},
+		{"Asado 5 Costillas en Tira Congelado VILA 1 kg aprox.", "$ 1019 / kg $ 1019", 1019, "KG", 1019},
+		{"Asado Angus LAS PIEDRAS al Vacío Feedlot x 1,2 kg aprox.", "$ 1059 / kg $ 1271", 1271, "KG", 1059},
+		// Without another discount, the one of the card comes right after the price of everyone.
+		{"Muffins Banana y Avena MINIFOODIE 272 g", "$ 513 $ 410 ▣ ▣ 20%OFF", 513, "KG", 1886.03},
 		{"Televisor", "$ 12.990", 12990, "", 12990},
 	} {
 		found, ok := readUruguayan(html.Card{Name: tc.name, Text: tc.text})

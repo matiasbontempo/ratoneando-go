@@ -54,8 +54,8 @@ func uruguayan(source, baseUrl string) Store {
 }
 
 var (
-	// "$ 289", "$ 45,2", "$ 620 / kg", and up to what comes before the next one
-	uyPrice = regexp.MustCompile(`(?i)\$ ?(\d{1,3}(?:\.?\d{3})*(?:,\d{1,2})?)(?: ?/ ?(kg|k|lt?|un))?([^$]*)`)
+	// "$ 289", "$ 1019", "$ 45,2", "$ 620 / kg", and up to what comes before the next one
+	uyPrice = regexp.MustCompile(`(?i)\$ ?(\d+(?:\.\d{3})*(?:,\d{1,2})?)(?: ?/ ?(kg|k|lt?|un))?([^$]*)`)
 
 	uySpaces = regexp.MustCompile(`\s+`)
 

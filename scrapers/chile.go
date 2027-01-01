@@ -42,7 +42,7 @@ func chilean(source, baseUrl string, limiter *html.Limiter) Store {
 
 var (
 	// "$1.790", "$1.790 x kg", "$3.145 x 500 g", with the word before it: "Lleva 2 por $2.000", "Paga $990"
-	clPrice = regexp.MustCompile(`(?i)(?:(\p{L}+):? )?\$ ?(\d{1,3}(?:\.\d{3})*)(?: ?x ?(?:(\d+(?:,\d+)?) ?)?(kg|g|lt?|ml|cc|un|m)\b)?`)
+	clPrice = regexp.MustCompile(`(?i)(?:(\p{L}+):? )?\$ ?(\d+(?:\.\d{3})*)(?: ?x ?(?:(\d+(?:,\d+)?) ?)?(kg|g|lt?|ml|cc|un|m)\b)?`)
 
 	// "Pack 6 un. Bebida Coca-Cola Original 350 cc": the size is the one of each
 	clPack = regexp.MustCompile(`(?i)^pack (\d{1,2}) un\.? .*?(\d+(?:[.,]\d+)?) ?(l|lt|ml|cc)\b`)
