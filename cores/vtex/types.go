@@ -3,6 +3,9 @@ package vtex
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
+
+	"ratoneando/products"
 )
 
 type CoreProps struct {
@@ -19,13 +22,16 @@ type Offer struct {
 }
 
 type Seller struct {
+	SellerId        string
 	SellerDefault   bool
 	CommertialOffer Offer // the typo is VTEX's
 }
 
 type Item struct {
+	ItemId          string // the SKU, which is what goes in a cart
 	Ean             string
 	MeasurementUnit string
+	UnitMultiplier  float64 // how much is one in a cart: 0.5 when it is sold by the half kilo
 	Images          []struct {
 		ImageUrl string
 	}
@@ -68,20 +74,25 @@ func (r *Response) UnmarshalJSON(raw []byte) error {
 // offer is what the store sells the product for. Marketplace products are also listed, without a price, under the
 // store itself.
 func (i Item) offer() (Offer, bool) {
-	var found Offer
+	seller, ok := i.seller()
+	return seller.CommertialOffer, ok
+}
+
+func (i Item) seller() (Seller, bool) {
+	var found Seller
 	for _, seller := range i.Sellers {
 		offer := seller.CommertialOffer
 		if offer.Price <= 0 || offer.AvailableQuantity <= 0 {
 			continue
 		}
 		if seller.SellerDefault {
-			return offer, true
+			return seller, true
 		}
-		if found.Price == 0 {
-			found = offer
+		if found.CommertialOffer.Price == 0 {
+			found = seller
 		}
 	}
-	return found, found.Price > 0
+	return found, found.CommertialOffer.Price > 0
 }
 
 // unit is the one the price is for. Products sold by weight (meat, cold cuts, cheese, vegetables) have a price per
@@ -92,4 +103,31 @@ func (i Item) unit() string {
 		return "KG"
 	}
 	return ""
+}
+
+// cartItem is how to put the item in the cart of the store. In a region the search still says that the seller is the
+// store itself, with the price of the branch: the cart only has that price if the seller is the branch.
+func (i Item) cartItem(seller Seller, region string) products.CartItem {
+	found := products.CartItem{Sku: i.ItemId, Seller: seller.SellerId}
+	if branch := onlySeller(region); branch != "" {
+		found.Seller = branch
+	}
+	if i.UnitMultiplier != 1 {
+		found.Step = i.UnitMultiplier
+	}
+	if sharedBarcode(i.Ean) && i.MeasurementUnit != "kg" {
+		found.Barcode = i.Ean
+	}
+	return found
+}
+
+// sharedBarcode tells the codes of the makers, the same everywhere, from the ones each store prints in its own scales
+// and labels. Those start with 2, in the codes of 8, 12 and 13 digits.
+func sharedBarcode(ean string) bool {
+	if !barcode.MatchString(ean) {
+		return false
+	}
+	digits := strings.TrimLeft(ean, "0")
+	own := strings.HasPrefix(digits, "2") && (len(digits) == 8 || len(digits) == 12 || len(digits) == 13)
+	return len(digits) >= 8 && !own
 }

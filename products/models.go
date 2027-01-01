@@ -12,6 +12,15 @@ type PriceHistory struct {
 	ChangeDays int     `json:"changeDays"`
 }
 
+// CartItem is what it takes to find the same product in another store and to put it in the cart of this one.
+type CartItem struct {
+	Barcode string `json:"barcode,omitempty"` // empty when the store made it up, as in what is sold by weight
+	Sku     string `json:"sku,omitempty"`
+	Seller  string `json:"seller,omitempty"`
+	// Step is how much one unit in the cart is, when it is not one: 0.5 for what goes by the half kilo.
+	Step float64 `json:"step,omitempty"`
+}
+
 type Schema struct {
 	ID        string  `json:"id"`
 	Source    string  `json:"source,omitempty"`
@@ -26,6 +35,8 @@ type Schema struct {
 	Related bool `json:"related,omitempty"`
 
 	History *PriceHistory `json:"history,omitempty"`
+
+	CartItem
 
 	// Internal fields, used to record price history. They are not part of the public response.
 	ListPrice  float64 `json:"-"`
@@ -51,4 +62,6 @@ type ExtendedSchema struct {
 
 	Category string   `json:"category,omitempty"`
 	Barcodes []string `json:"barcodes,omitempty"`
+
+	CartItem
 }

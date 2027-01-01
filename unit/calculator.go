@@ -23,6 +23,8 @@ func CalculateUnitInfo(prod products.ExtendedSchema) products.Schema {
 
 		Category: prod.Category,
 		Barcodes: prod.Barcodes,
+
+		CartItem: prod.CartItem,
 	}
 }
 

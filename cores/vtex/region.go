@@ -117,3 +117,17 @@ func ResolveRegion(baseUrl, postalCode string, shared []string) (*Region, error)
 
 	return region, nil
 }
+
+// onlySeller is the seller of a region made of a single one, or nothing when there are several: then there is no way
+// to know which of them has each product.
+func onlySeller(regionId string) string {
+	decoded, err := base64.StdEncoding.DecodeString(regionId)
+	if err != nil {
+		return ""
+	}
+	sellers, found := strings.CutPrefix(string(decoded), "SW#")
+	if !found || strings.Contains(sellers, ";") {
+		return ""
+	}
+	return sellers
+}
