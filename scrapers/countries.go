@@ -33,6 +33,8 @@ const defaultCountry = "ar"
 var countries = map[string]Country{
 	defaultCountry: argentina,
 	"co":           colombia,
+	"cl":           chile,
+	"uy":           uruguay,
 }
 
 var argentina = Country{

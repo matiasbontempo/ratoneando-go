@@ -16,6 +16,8 @@ func TestCacheKeyFollowsTheStores(t *testing.T) {
 		{"", "co", "COUNTRY:V2:co:co-carulla+co-jumbo+co-megatiendas:arroz"},
 		{"co-olimpica", "co", "COUNTRY:V2:co:co-carulla+co-jumbo+co-megatiendas+co-olimpica:arroz"},
 		{"co-mercacentro,co-olimpica", "co", "COUNTRY:V2:co:co-carulla+co-jumbo+co-megatiendas+co-olimpica+co-mercacentro:arroz"},
+		{"", "cl", "COUNTRY:V2:cl:cl-jumbo+cl-santaisabel:arroz"},
+		{"co-olimpica", "uy", "COUNTRY:V2:uy:uy-eldorado+uy-disco+uy-devoto+uy-geant:arroz"},
 		{"nothing", "co", "COUNTRY:V2:co:co-carulla+co-jumbo+co-megatiendas:arroz"},
 	} {
 		config.EXTRA_STORES = tc.extra

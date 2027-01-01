@@ -82,7 +82,7 @@ func (m *memory) serve(conn net.Conn) {
 	}
 }
 
-// The same search in both countries, with and without the optional stores and in two postal codes, one after the other
+// The same search in every country, with and without the optional stores and in two postal codes, one after the other
 // and with the cache on. Each one is asked to its stores only once, and always gets its own answer back.
 func TestTheCacheNeverMixesCountriesStoresNorPlaces(t *testing.T) {
 	previousLogger, previousTransport, previousCache, env := logger.Logger, httpclient.Client.Transport, cache.Client, config.ENV
@@ -104,10 +104,9 @@ func TestTheCacheNeverMixesCountriesStoresNorPlaces(t *testing.T) {
 		}
 		mu.Lock()
 		asked++
-		price := 1000 + asked
+		price := 100 + asked
 		mu.Unlock()
-		return fmt.Sprintf(`{"data":{"productSearch":{"products":[{"productId":"7","productName":"Arroz 1 kg","linkText":"a",
-			"items":[{"images":[{"imageUrl":"i"}],"sellers":[{"sellerDefault":true,"commertialOffer":{"Price":%d,"AvailableQuantity":1}}]}]}]}}}`, price)
+		return riceAt(r.URL.Host, price)
 	})
 
 	type search struct{ extra, target, sources string }
@@ -121,12 +120,15 @@ func TestTheCacheNeverMixesCountriesStoresNorPlaces(t *testing.T) {
 		{"co-olimpica", "/?q=arroz&country=co", colombian + " co-olimpica"},
 		{"co-mercacentro", "/?q=arroz&country=co", colombian + " co-mercacentro"},
 		{"co-mercacentro,co-olimpica", "/?q=arroz&country=co", colombian + " co-mercacentro co-olimpica"},
+		{"", "/?q=arroz&country=cl", "cl-jumbo cl-santaisabel"},
+		{"", "/?q=arroz&country=uy", "uy-devoto uy-disco uy-eldorado uy-geant"},
 		{"", "/?q=arroz&cp=5008", argentine},
 		{"", "/?q=arroz&cp=5501", "carrefour diaonline jumbo masonline vea"}, // no Disco there,
 		// Searches that look like the start of a key
 		{"", "/?q=co:arroz", ""},
 		{"", "/?q=co:arroz&country=co", ""},
 		{"", "/?q=v2:arroz&country=co", ""},
+		{"", "/?q=co:arroz&country=uy", ""},
 	}
 
 	first := map[search]string{}
