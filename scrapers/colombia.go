@@ -15,7 +15,7 @@ import (
 var colombia = Country{
 	Code: "co",
 	Stores: []Store{
-		colombian("co-exito", "https://www.exito.com"),
+		// Éxito is out: it answers people but not servers (403), and that is for the store to decide.
 		colombian("co-carulla", "https://www.carulla.com"),
 		colombian("co-olimpica", "https://www.olimpica.com"),
 		colombian("co-jumbo", "https://www.jumbocolombia.com"),
@@ -62,7 +62,7 @@ const (
 var (
 	coSpaces = regexp.MustCompile(`\s+`)
 
-	// "(3000 gr)" at the end is what Éxito and Carulla sell in total, also for packs: "caja x4und 1l (4000 ml)".
+	// "(3000 gr)" at the end is what Carulla sells in total, also for packs: "caja x4und 1l (4000 ml)".
 	coTotal = regexp.MustCompile(`\((\d+(?:[.,]\d+)? ?\p{L}+)\)$`)
 
 	// "2.500 G" are two thousand five hundred. In kilos and litres those are decimals.

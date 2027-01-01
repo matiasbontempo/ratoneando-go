@@ -98,8 +98,8 @@ func TestCountriesDoNotMix(t *testing.T) {
 			"diaonline.supermercadosdia.com.ar www.carrefour.com.ar www.disco.com.ar www.jumbo.com.ar www.masonline.com.ar www.vea.com.ar",
 			"carrefour diaonline disco jumbo masonline vea"},
 		{"/?q=arroz&country=co",
-			"www.carulla.com www.exito.com www.jumbocolombia.com www.olimpica.com",
-			"co-carulla co-exito co-jumbo co-olimpica"},
+			"www.carulla.com www.jumbocolombia.com www.olimpica.com",
+			"co-carulla co-jumbo co-olimpica"},
 	} {
 		hosts = map[string]bool{}
 		answer := ask(t, tc.target, "")

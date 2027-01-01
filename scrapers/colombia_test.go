@@ -88,7 +88,7 @@ func TestColombianCategory(t *testing.T) {
 	}
 }
 
-// The whole way, with what Éxito and Jumbo answered.
+// The whole way, with an answer as the ones of Éxito and Carulla.
 func TestColombianStore(t *testing.T) {
 	var locale string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -100,7 +100,7 @@ func TestColombianStore(t *testing.T) {
 	}))
 	defer server.Close()
 
-	found, err := colombian("co-exito", server.URL).Search("arroz")
+	found, err := colombian("co-carulla", server.URL).Search("arroz")
 	if err != nil || len(found) != 2 {
 		t.Fatalf("unexpected answer %v, %v", found, err)
 	}
@@ -108,7 +108,7 @@ func TestColombianStore(t *testing.T) {
 		t.Errorf("the store was asked in %q", locale)
 	}
 	rice := found[0]
-	if rice.Source != "co-exito" || rice.Price != 22860 || rice.Unit != "KG" || rice.UnitPrice != 4572 || rice.Category != "/Despensa/Granos y arroz/" {
+	if rice.Source != "co-carulla" || rice.Price != 22860 || rice.Unit != "KG" || rice.UnitPrice != 4572 || rice.Category != "/Despensa/Granos y arroz/" {
 		t.Errorf("unexpected product %+v", rice)
 	}
 	if found[1].Price != 110990 {
