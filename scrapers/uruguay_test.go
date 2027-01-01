@@ -47,12 +47,25 @@ func TestUruguayanCards(t *testing.T) {
 
 // Names of El Dorado
 func TestElDoradoSizes(t *testing.T) {
-	for name, per := range map[string]float64{
-		"Arroz Blue Patna 1Kg": 100, "Arroz Vida 1K": 100, "Arroz Blue Patna 5Kg": 20, "Azúcar Bella Unión 200Gr": 500,
+	for _, tc := range []struct {
+		name string
+		unit string
+		per  float64
+	}{
+		{"Arroz Blue Patna 1Kg", "KG", 100},
+		{"Arroz Vida 1K", "KG", 100},
+		{"Arroz Blue Patna 5Kg", "KG", 20},
+		{"Arroz Monte Cudine Queso 200Gr", "KG", 500},
+		{"Papel Higienico Noble 16Un X30Mt", "MT", 0.21},
+		{"Papel Higienico Noble Clasico 33mx4un", "MT", 0.76},
+		{"Papel Higienico Higienol Texturado Blanco 4Unx30M", "MT", 0.83},
+		{"Papel Higienico Regio Premium 12unx30mtrs", "MT", 0.28},
+		{"Papel Higienico Higienol Sin Fin 60Mt 4Rollos", "MT", 0.42},
+		{"Papel Higienico Elite Suave Y Resistente Doble Hoja 4 Unidades 30 Mts C/U", "MT", 0.83},
 	} {
-		got := unit.CalculateUnitInfo(products.ExtendedSchema{Name: name, Price: 100, SizeText: uruguayanSize(name)})
-		if got.Unit != "KG" || got.UnitPrice != per {
-			t.Errorf("%s: %v per %s", name, got.UnitPrice, got.Unit)
+		got := unit.CalculateUnitInfo(products.ExtendedSchema{Name: tc.name, Price: 100, SizeText: uruguayanSize(tc.name)})
+		if got.Unit != tc.unit || math.Abs(got.UnitPrice-tc.per) > 0.01 {
+			t.Errorf("%s: %v per %s", tc.name, got.UnitPrice, got.Unit)
 		}
 	}
 }

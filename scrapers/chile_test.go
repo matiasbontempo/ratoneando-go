@@ -32,6 +32,12 @@ func TestChileanCards(t *testing.T) {
 		{"Papel Higiénico Family Care Doble Hoja 22 m 4 un.", "Oferta Lleva 2 por $2.000 $11 x m $1.280 $15 x m", 1280, "MT", 14.55},
 		// The price for who has the card of the store
 		{"Aceite Maravilla Belmont 900 ml", "$2.290 $2.544 x lt Paga $1.890 $2.100 x lt", 2290, "LT", 2544.44},
+		{"Pack 6 un. Bebida Coca-Cola Original 350 cc", "$4.390 $2.090 x lt", 4390, "LT", 2090.48},
+		{"Pack 3 un. Bebidas Coca-Cola + Sprite 3 L", "$6.740 $749 x lt", 6740, "LT", 748.89},
+		// What the store shows here is not the price of a litre.
+		{"Pack 4 un. Bebida Coca-Cola Zero Azúcar Vidrio No Retornable 300 ml", "$4.990 $2.772 x lt", 4990, "LT", 4158.33},
+		{"Pack Bebida Coca-Cola Zero 3 L + Sprite Zero 3 L", "$5.490 $915 x lt", 5490, "LT", 915},
+		{"Palta Hass Extra Chilena (2 un. Aprox)", "$2.995 x 500 g $5.990 x kg", 2995, "KG", 5990},
 		// By weight: the price of the piece, and of the kilo
 		{"Tomate Larga Vida granel", "$3.145 x 500 g $6.290 x kg", 3145, "KG", 6290},
 		// Without the size in the name, the one of the store

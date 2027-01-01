@@ -57,9 +57,14 @@ var (
 	// "$ 289", "$ 45,2", "$ 620 / kg", and up to what comes before the next one
 	uyPrice = regexp.MustCompile(`(?i)\$ ?(\d{1,3}(?:\.?\d{3})*(?:,\d{1,2})?)(?: ?/ ?(kg|k|lt?|un))?([^$]*)`)
 
-	// "30m", "x 4 un.", "12 rollos", "x8"
 	uySpaces = regexp.MustCompile(`\s+`)
+
+	// "33mx4un", "4unx30m"
+	uyGlued = regexp.MustCompile(`(\d ?\p{L}{1,8})x ?(\d)`)
+
+	// "12 rollos", "x 4 un."
 	uyUnits  = regexp.MustCompile(`(\d) ?(?:unidades|unidad|unids?|uds?|rollos?|un|u)\b\.?`)
+	uyMeters = regexp.MustCompile(`(\d) ?(?:mtrs?|mts?)\b\.?`)
 )
 
 // readUruguayan finds the price of a card: the last one, after the crossed out one. The one that has images after it is
@@ -87,5 +92,7 @@ func readUruguayan(card html.Card) (products.ExtendedSchema, bool) {
 
 func uruguayanSize(name string) string {
 	title := strings.TrimSpace(uySpaces.ReplaceAllString(strings.ToLower(name), " "))
+	title = uyGlued.ReplaceAllString(title, "$1 x $2")
+	title = uyMeters.ReplaceAllString(title, "$1 m")
 	return uyUnits.ReplaceAllString(title, "$1 un")
 }
