@@ -1,6 +1,7 @@
 package history
 
 import (
+	"context"
 	"path/filepath"
 	"testing"
 	"time"
@@ -13,7 +14,7 @@ func TestExportReadsABackupWithoutWriting(t *testing.T) {
 	record(t, ts, item(1000))
 	ts.advance(25 * time.Hour)
 	record(t, ts, item(1100))
-	if err := ts.Backup(); err != nil {
+	if err := ts.Backup(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 

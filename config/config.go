@@ -26,6 +26,8 @@ var (
 	HISTORY_WINDOW_DAYS       = 60
 	HISTORY_MIN_POINTS        = 5
 	HISTORY_MIN_SPAN_DAYS     = 14
+	INDEX_REPORT              = false
+	INDEX_BASKET              = ""
 )
 
 // WebUrls are the addresses the web app is served from: WEB_URL can hold several, separated by commas. The ones of
@@ -76,6 +78,8 @@ func Init() {
 	HISTORY_PURGE_SOURCES = getEnv("HISTORY_PURGE_SOURCES", "")
 	HISTORY_PURGE_BEFORE = getEnv("HISTORY_PURGE_BEFORE", "")
 	HISTORY_ENABLED = getEnv("HISTORY_ENABLED", "false") == "true"
+	INDEX_REPORT = getEnv("INDEX_REPORT", "false") == "true"
+	INDEX_BASKET = getEnv("INDEX_BASKET", "")
 	HISTORY_DB_PATH = getEnv("HISTORY_DB_PATH", "./data/history.db")
 	HISTORY_WINDOW_DAYS, _ = strconv.Atoi(getEnv("HISTORY_WINDOW_DAYS", "60"))
 	HISTORY_MIN_POINTS, _ = strconv.Atoi(getEnv("HISTORY_MIN_POINTS", "5"))

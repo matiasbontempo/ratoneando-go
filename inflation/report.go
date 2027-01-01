@@ -2,6 +2,7 @@ package inflation
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 )
@@ -102,6 +103,38 @@ func ReportText(title string, report Report, audit bool) string {
 	out.WriteString("\nLo que quedó afuera\n")
 	for _, d := range report.Dropped {
 		fmt.Fprintf(&out, "%s %-20s %-10s %s\n", d.Month, d.Item, d.Source, d.Reason)
+	}
+	return out.String()
+}
+
+// PricesText shows the monthly unit price of every product of the basket, to check it by hand.
+func PricesText(entries []Entry, products []Product, readings []Reading, options Options) string {
+	factors := map[key]Product{}
+	for _, p := range products {
+		factors[key{p.Source, p.ID}] = p
+	}
+	byProduct := map[key][]Reading{}
+	for _, r := range readings {
+		k := key{r.Source, r.ID}
+		byProduct[k] = append(byProduct[k], r)
+	}
+
+	var out strings.Builder
+	for _, entry := range entries {
+		k := key{entry.Source, entry.ID}
+		months := monthlyPrices(entry, dailyPrices(byProduct[k], options), factors[k].UnitFactor, options.MinDays)
+		names := make([]string, 0, len(months))
+		for month := range months {
+			names = append(names, month)
+		}
+		sort.Strings(names)
+
+		prices := make([]string, 0, len(names))
+		for _, month := range names {
+			prices = append(prices, fmt.Sprintf("%s %.2f", month, months[month]))
+		}
+		fmt.Fprintf(&out, "%-20s %-10s %-10s %s  [%s]\n", entry.Item, entry.Source, entry.ID,
+			strings.Join(prices, "  "), factors[k].Name)
 	}
 	return out.String()
 }
