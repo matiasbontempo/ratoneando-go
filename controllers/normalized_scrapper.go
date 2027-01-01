@@ -15,6 +15,7 @@ import (
 	"ratoneando/products"
 	"ratoneando/scrapers"
 	"ratoneando/utils/cache"
+	"ratoneando/utils/flight"
 )
 
 func NormalizedScraper(c *gin.Context) {
@@ -81,10 +82,14 @@ func NormalizedScraper(c *gin.Context) {
 		return
 	}
 
-	// Middlewares
-	// TODO
+	// Many people can look for the same thing before it is in the cache. The stores are asked only once.
+	c.JSON(http.StatusOK, searches.Do(cacheKey, func() gin.H { return searchStores(country, query, cacheKey) }))
+}
 
-	// Run the scrapers
+var searches flight.Group[gin.H]
+
+// searchStores asks every store of a country, and keeps the answer in the cache.
+func searchStores(country scrapers.Country, query, cacheKey string) gin.H {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 
@@ -144,6 +149,5 @@ func NormalizedScraper(c *gin.Context) {
 
 	cache.Set(cacheKey, string(stringifiedResponse), cacheExpiration(failedScrappers))
 
-	// Return the products
-	c.JSON(http.StatusOK, response)
+	return response
 }

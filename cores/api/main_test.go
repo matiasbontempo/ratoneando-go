@@ -189,3 +189,28 @@ func TestAHangingStoreTimesOut(t *testing.T) {
 		t.Fatalf("a hanging store must not hold the search, took %s", elapsed)
 	}
 }
+
+// A store with too many requests waiting is not asked again in the same search.
+func TestABusyStoreIsNotAskedTwice(t *testing.T) {
+	previous := httpclient.Client.Transport
+	t.Cleanup(func() { httpclient.Client.Transport = previous })
+	asked := 0
+	httpclient.Client.Transport = busy{&asked}
+
+	_, err := Core(CoreProps[map[string]any, string]{
+		Query: "arroz", BaseUrl: "https://disco", Source: "disco",
+		SearchPattern:   func(string) string { return "/" },
+		FallbackPattern: func(string) string { return "/catalog" },
+		Normalizer:      func(map[string]any) []string { return nil },
+	})
+	if err == nil || asked != 1 {
+		t.Errorf("asked %d times, with error %v", asked, err)
+	}
+}
+
+type busy struct{ asked *int }
+
+func (b busy) RoundTrip(*http.Request) (*http.Response, error) {
+	*b.asked++
+	return nil, httpclient.ErrBusy
+}

@@ -10,6 +10,7 @@ import (
 	"ratoneando/cores/vtex"
 	"ratoneando/products"
 	"ratoneando/utils/cache"
+	"ratoneando/utils/flight"
 	"ratoneando/utils/logger"
 )
 
@@ -79,11 +80,18 @@ func look(store chain, region vtex.Region, query string) (found shelf, cached bo
 	if found, ok := cachedShelf(key); ok {
 		return found, true
 	}
+	return shelves.Do(key, func() shelf { return fetchShelf(store, region, query, key) }), false
+}
 
+// shelves are the ones being asked now.
+var shelves flight.Group[shelf]
+
+// fetchShelf asks the chain, and keeps the answer in the cache.
+func fetchShelf(store chain, region vtex.Region, query, key string) shelf {
 	list, err := vtex.Core(vtex.CoreProps{
 		BaseUrl: store.baseUrl, Source: store.source, Query: query, Region: region.Id,
 	})
-	found = shelf{Failed: err != nil, Time: time.Now()}
+	found := shelf{Failed: err != nil, Time: time.Now()}
 	for _, product := range list {
 		if product.Name == "" {
 			continue // the core leaves a blank one in place of each product without stock
@@ -98,7 +106,7 @@ func look(store chain, region vtex.Region, query string) (found shelf, cached bo
 	encoded, _ := json.Marshal(found)
 	cache.Set(key, string(encoded), expiration)
 
-	return found, false
+	return found
 }
 
 // RegionalResult is what the stores answered for a postal code.

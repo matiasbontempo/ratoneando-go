@@ -30,6 +30,7 @@ var retryDelay = 300 * time.Millisecond
 type failure struct {
 	message   string // starts with the same words the logs always used, so searches keep working
 	retryable bool
+	busy      bool // there are too many requests waiting for the store
 }
 
 // snippet is the start of a body on a single line, to tell an HTML error page from a truncated JSON.
@@ -56,7 +57,11 @@ func fetchAndParse[ResponseStructure any](searchUrl string) (ResponseStructure, 
 
 	resp, err := httpclient.Client.Get(searchUrl)
 	if err != nil {
-		return responseStructure, &failure{message: "Failed to fetch the URL (" + err.Error() + ")", retryable: true}
+		return responseStructure, &failure{
+			message:   "Failed to fetch the URL (" + err.Error() + ")",
+			retryable: true,
+			busy:      errors.Is(err, httpclient.ErrBusy),
+		}
 	}
 	defer resp.Body.Close()
 
@@ -112,7 +117,7 @@ func Core[ResponseStructure any, RawProduct any](props CoreProps[ResponseStructu
 		}
 
 		logger.LogError(fmt.Sprintf("%s: %s [attempt %d of %d]", problem.message, label, attempt, maxAttempts))
-		if attempt >= maxAttempts || (!problem.retryable && props.FallbackPattern == nil) {
+		if attempt >= maxAttempts || problem.busy || (!problem.retryable && props.FallbackPattern == nil) {
 			return nil, errors.New(props.Source)
 		}
 		if props.FallbackPattern != nil {

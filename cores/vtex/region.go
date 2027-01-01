@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"ratoneando/utils/flight"
 	"ratoneando/utils/httpclient"
 )
 
@@ -58,6 +59,27 @@ func ResolveRegion(baseUrl, postalCode string, shared []string) (*Region, error)
 		return entry.region, nil
 	}
 
+	found := regionLookups.Do(key, func() regionLookup {
+		region, err := fetchRegion(baseUrl, postalCode, shared)
+		if err == nil {
+			regionsMu.Lock()
+			regions[key] = regionEntry{region: region, expires: time.Now().Add(regionLifetime)}
+			regionsMu.Unlock()
+		}
+		return regionLookup{region, err}
+	})
+	return found.region, found.err
+}
+
+type regionLookup struct {
+	region *Region
+	err    error
+}
+
+// regionLookups are the ones being asked now.
+var regionLookups flight.Group[regionLookup]
+
+func fetchRegion(baseUrl, postalCode string, shared []string) (*Region, error) {
 	resp, err := httpclient.Client.Get(baseUrl + "/api/checkout/pub/regions?country=ARG&postalCode=" + postalCode)
 	if err != nil {
 		return nil, err
@@ -110,10 +132,6 @@ func ResolveRegion(baseUrl, postalCode string, shared []string) (*Region, error)
 		found := RegionOf(name, sellers...)
 		region = &found
 	}
-
-	regionsMu.Lock()
-	regions[key] = regionEntry{region: region, expires: time.Now().Add(regionLifetime)}
-	regionsMu.Unlock()
 
 	return region, nil
 }

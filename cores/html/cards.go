@@ -66,7 +66,7 @@ func Cards(props CardsProps) ([]products.Schema, error) {
 			break
 		}
 		logger.LogError(fmt.Sprintf("Failed to read the page (%s): %s [attempt %d of %d]", err, label, attempt, maxAttempts))
-		if attempt >= maxAttempts {
+		if attempt >= maxAttempts || errors.Is(err, httpclient.ErrBusy) {
 			return nil, errors.New(props.Source)
 		}
 		time.Sleep(retryDelay)
