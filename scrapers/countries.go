@@ -24,9 +24,6 @@ type Country struct {
 	Optional []Store
 	// PostalCodes is true when its stores can be searched by postal code (see regional.go).
 	PostalCodes bool
-
-	// extra are the optional ones that are on. They are in Stores too.
-	extra []Store
 }
 
 // defaultCountry is the one of the requests that name none. Those are all the ones from before there were
@@ -60,8 +57,7 @@ func CountryFor(code string) (Country, bool) {
 		code = defaultCountry
 	}
 	country, ok := countries[code]
-	country.extra = country.enabled(config.ExtraStores())
-	country.Stores = slices.Concat(country.Stores, country.extra)
+	country.Stores = slices.Concat(country.Stores, country.enabled(config.ExtraStores()))
 	return country, ok
 }
 
@@ -89,19 +85,16 @@ func UnknownExtraStores() []string {
 
 // Sources names the stores of a country, in order.
 func (c Country) Sources() []string {
-	return sourcesOf(c.Stores)
-}
-
-func sourcesOf(stores []Store) []string {
-	sources := make([]string, len(stores))
-	for i, store := range stores {
+	sources := make([]string, len(c.Stores))
+	for i, store := range c.Stores {
 		sources[i] = store.Source
 	}
 	return sources
 }
 
 // cacheVersion goes up when the saved answers change shape, so the ones saved before a deploy are not read again
-// and expire on their own. 2 added the barcode of each product.
+// and expire on their own. It has to go up too when a store starts giving the prices of another place.
+// 2 added the barcode of each product.
 const cacheVersion = "V2:"
 
 // CacheKey is where the answer to a search is kept. The uppercase start is something a query never has.
@@ -109,7 +102,7 @@ func (c Country) CacheKey(query string) string {
 	if c.Code == defaultCountry {
 		return cacheVersion + query
 	}
-	// An answer with other stores is another answer: once one is off, its prices are not shown again.
-	prefix := strings.Join(append([]string{c.Code}, sourcesOf(c.extra)...), "+")
-	return "COUNTRY:" + prefix + ":" + query
+	// An answer with other stores is another answer, whether EXTRA_STORES or a new version changed them: once one is
+	// off, its prices are not shown again.
+	return "COUNTRY:" + cacheVersion + c.Code + ":" + strings.Join(c.Sources(), "+") + ":" + query
 }
