@@ -37,7 +37,17 @@ func WebUrls() []string {
 
 // ExtraStores are the sources of the optional stores that are on: EXTRA_STORES can hold several, separated by commas.
 func ExtraStores() []string {
-	return splitList(EXTRA_STORES)
+	stores := splitList(EXTRA_STORES)
+	// Railway's release/beta deployment may try Spain without editing shared
+	// dashboard variables. Both checks are required; production and local
+	// environments stay opt-in. An operator can disable the beta defaults and
+	// select individual stores using EXTRA_STORES as usual.
+	if os.Getenv("RAILWAY_ENVIRONMENT_NAME") == "beta" &&
+		os.Getenv("RAILWAY_GIT_BRANCH") == "release/beta" &&
+		os.Getenv("SPAIN_BETA_AUTOSTORES") != "false" {
+		stores = append(stores, "es-froiz", "es-gadis", "es-aldi", "es-ametller")
+	}
+	return stores
 }
 
 func splitList(value string) []string {

@@ -42,7 +42,7 @@ func TestUnknownCountryAndPostalCodeAbroad(t *testing.T) {
 	// No cache and no stores: these have to be answered before reaching them.
 	cache.Client = redis.NewClient(&redis.Options{Addr: "127.0.0.1:1"})
 	for _, target := range []string{"/?q=arroz&country=xx", "/?q=arroz&country=CO", "/?q=arroz&country=co&cp=5000",
-		"/?q=arroz&country=cl&cp=5000", "/?q=arroz&country=uy&cp=5000", "/?q=arroz&country=es"} {
+		"/?q=arroz&country=cl&cp=5000", "/?q=arroz&country=uy&cp=5000", "/?q=arroz&country=es&cp=28001"} {
 		if answer := ask(t, target, ""); answer.Code != http.StatusBadRequest {
 			t.Errorf("%s: expected 400, got %d", target, answer.Code)
 		}
@@ -127,6 +127,8 @@ func TestCountriesDoNotMix(t *testing.T) {
 		{"", "/?q=arroz&country=cl", "www.jumbo.cl www.santaisabel.cl", "cl-jumbo cl-santaisabel"},
 		{"", "/?q=arroz&country=uy", "www.devoto.com.uy www.disco.com.uy www.eldorado.com.uy www.geant.com.uy",
 			"uy-devoto uy-disco uy-eldorado uy-geant"},
+		// All of Spain is optional: with nothing on, nobody is asked.
+		{"", "/?q=arroz&country=es", "", ""},
 		// What doesn't name a store turns nothing on.
 		{"true, olimpica,", colombia, "www.carulla.com www.jumbocolombia.com www.megatiendas.co", "co-carulla co-jumbo co-megatiendas"},
 		{"co-olimpica", colombia, "www.carulla.com www.jumbocolombia.com www.megatiendas.co www.olimpica.com",
@@ -186,6 +188,8 @@ func TestStores(t *testing.T) {
 		{"co-olimpica", "/stores", `{"stores":["carrefour","diaonline","disco","jumbo","masonline","vea"]}`},
 		{"", "/stores?country=cl", `{"stores":["cl-jumbo","cl-santaisabel"]}`},
 		{"", "/stores?country=uy", `{"stores":["uy-eldorado","uy-disco","uy-devoto","uy-geant"]}`},
+		{"", "/stores?country=es", `{"stores":[]}`},
+		{"es-froiz,es-aldi", "/stores?country=es", `{"stores":["es-froiz","es-aldi"]}`},
 		{"", "/stores?country=xx", `{"error":"Unknown country."}`},
 	} {
 		config.EXTRA_STORES = tc.extra
