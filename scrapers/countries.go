@@ -35,6 +35,7 @@ var countries = map[string]Country{
 	"co":           colombia,
 	"cl":           chile,
 	"uy":           uruguay,
+	"es":           spain,
 }
 
 var argentina = Country{

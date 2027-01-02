@@ -87,6 +87,8 @@ Sin `country`, la API responde por Argentina. Con `country=co`, por Colombia; co
 
 Cada país es un archivo en **/scrapers** (ver `colombia.go`) con sus tiendas y lo que escriben distinto, sumado a la lista de `countries.go`. Sus tiendas llevan el código adelante (`co-jumbo`), para que el historial y la caché no se mezclen entre países. Las que no usan VTEX y ya traen los productos en su página de búsqueda se leen con `html.Cards` (ver `chile.go` y `uruguay.go`).
 
+España (`country=es`) está en beta opt-in. Ver [configuración, cobertura y límites](docs/spain.md).
+
 Las tiendas de `Optional` están apagadas. Se prenden con la variable `EXTRA_STORES`, separadas por comas: `EXTRA_STORES=co-olimpica,co-mercacentro`. Vacía o sin cargar, no se les pide nada. La web muestra las que devuelve `/stores?country=co`.
 
 ## Contribuir
