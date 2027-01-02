@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 
+	"ratoneando/config"
 	"ratoneando/products"
 	"ratoneando/scrapers"
 )
@@ -16,6 +17,7 @@ import (
 func main() {
 	code := flag.String("country", "", "country code, Argentina without it")
 	flag.Parse()
+	config.EXTRA_STORES = os.Getenv("EXTRA_STORES")
 
 	query := "mayonesa"
 	if flag.NArg() > 0 {

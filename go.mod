@@ -8,6 +8,7 @@ require (
 	github.com/gin-gonic/gin v1.10.0
 	github.com/joho/godotenv v1.5.1
 	github.com/lithammer/fuzzysearch v1.1.8
+	github.com/temoto/robotstxt v1.1.2
 	github.com/redis/go-redis/v9 v9.6.3
 	modernc.org/sqlite v1.60.1
 )
